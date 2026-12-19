@@ -27,9 +27,15 @@ async function saveCover(url: string | null, uploadedById: string): Promise<stri
   try {
     const { safeFetch } = await import("@/lib/safe-fetch");
     const { detectUploadMime, isImageMime } = await import("@/lib/upload-safe");
+    // Kaynak sitelerin kapak adresleri çoğunlukla yönlendiriliyor
+    // (http->https, CDN). safeFetch varsayılanı yönlendirmeyi takip etmediği
+    // için 3xx geliyor, res.ok false oluyor ve kapak sessizce düşüyordu.
+    // Her yönlendirme hedefi assertSafePublicUrl ile yeniden doğrulanır.
     const res = await safeFetch(url, {
       headers: { Accept: "image/*,*/*" },
       signal: AbortSignal.timeout(15000),
+      followRedirects: true,
+      maxRedirects: 3,
     });
     if (!res.ok) return null;
     const buffer = Buffer.from(await res.arrayBuffer());
