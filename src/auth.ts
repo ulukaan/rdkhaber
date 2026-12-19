@@ -33,19 +33,35 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
         const totpVerified = credentials?.totpVerified === "1";
         if (!email || !password) return null;
 
-        const limited = await rateLimit(`login:${email.toLowerCase()}`, {
+        // Anahtar bilerek loginAction'dan farklı: loginAction zaten
+        // `login:<email>` sayacını tüketiyor ve ardından signIn üzerinden
+        // burayı çağırıyor. Aynı anahtar kullanılırsa tek giriş denemesi
+        // iki hak yiyor ve kullanıcı 2 denemeden sonra sessizce kilitleniyordu.
+        const limited = await rateLimit(`login-authorize:${email.toLowerCase()}`, {
           limit: 5,
           windowMs: 15 * 60_000,
         });
         if (!limited.ok) return null;
 
         const user = await prisma.user.findUnique({ where: { email } });
-        if (!user || !user.active) return null;
+        if (!user || !user.active) {
+          console.warn("[authorize] reddedildi: kullanıcı yok veya pasif");
+          return null;
+        }
 
         const valid = await verifyPassword(password, user.passwordHash);
-        if (!valid) return null;
+        if (!valid) {
+          console.warn("[authorize] reddedildi: şifre eşleşmedi");
+          return null;
+        }
 
-        if (user.totpEnabled && !totpVerified) return null;
+        // totpSecret boşken totpEnabled true kalırsa kullanıcı hiçbir zaman
+        // giriş yapamaz: loginAction 2FA adımını atlar (secret yok), burası ise
+        // totpVerified beklediği için reddeder. Secret yoksa 2FA'yı yok say.
+        if (user.totpEnabled && user.totpSecret && !totpVerified) {
+          console.warn("[authorize] reddedildi: 2FA doğrulanmadı");
+          return null;
+        }
 
         return {
           id: user.id,
