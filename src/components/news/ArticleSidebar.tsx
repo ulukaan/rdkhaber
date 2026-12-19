@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { AdUnit } from "@/components/ads/AdUnit";
 import {
   ArticleSidebarPanels,

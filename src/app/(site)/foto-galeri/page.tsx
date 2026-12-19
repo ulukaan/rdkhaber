@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getGalleries } from "@/lib/galleries";
+import { safeLoad } from "@/lib/safe-load";
 import { Container } from "@/components/ui/Container";
 import { CoverImage } from "@/components/news/CoverImage";
 import { LineHeading } from "@/components/home/LineHeading";
 
 export const metadata: Metadata = { title: "Foto Galeri" };
 
+type Galleries = Awaited<ReturnType<typeof getGalleries>>;
+const EMPTY_GALLERIES: Galleries = [];
+
 export default async function PhotoGalleryIndexPage() {
-  const galleries = await getGalleries(24);
+  const galleries = await safeLoad("galleries", () => getGalleries(24), EMPTY_GALLERIES);
 
   return (
     <Container className="py-8">

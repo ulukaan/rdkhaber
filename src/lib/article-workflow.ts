@@ -1,5 +1,4 @@
 import type { Role } from "@prisma/client";
-import type { SettingKey } from "@/lib/settings";
 
 type PublishInput = {
   requestedStatus: string;

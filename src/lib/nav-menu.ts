@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import { categoryHref, normalizeCategoryHref, resolveCategoryHref } from "@/lib/category-path";
+import { fetchCategoriesForNav } from "@/lib/categories";
 
 export type NavLocation = "header" | "footer" | "footer_services" | "footer_corporate";
 
@@ -152,10 +153,9 @@ export async function getDefaultNav(location: NavLocation): Promise<NavLink[]> {
     ];
   }
 
-  const categories = await prisma.category.findMany({
-    orderBy: { order: "asc" },
-    select: { name: true, slug: true },
-  });
+  // Bu, getNavItems'ın hata yolundaki yedeği; kendisi de patlarsa sayfa düşer.
+  // fetchCategoriesForNav erişilemeyen veritabanında boş dizi döndürür.
+  const categories = await fetchCategoriesForNav();
 
   if (location === "header") {
     return [

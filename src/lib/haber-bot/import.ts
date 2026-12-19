@@ -4,9 +4,6 @@ import { slugify } from "@/lib/slug";
 import { applyWordPairsCounted, replaceInHtmlCounted, type WordPair } from "@/lib/haber-bot/words";
 import { fetchSourcePosts } from "@/lib/haber-bot/feed";
 
-const UA =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
-
 export type FetchResult = {
   imported: number;
   skipped: number;

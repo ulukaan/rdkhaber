@@ -15,6 +15,19 @@ const eslintConfig = defineConfig([
     "scripts/**",
     ".deploy/**",
   ]),
+  {
+    rules: {
+      // `_` önekli parametre/değişkenler bilerek kullanılmıyor olarak işaretlenir.
+      "@typescript-eslint/no-unused-vars": [
+        "warn",
+        {
+          argsIgnorePattern: "^_",
+          varsIgnorePattern: "^_",
+          caughtErrorsIgnorePattern: "^_",
+        },
+      ],
+    },
+  },
 ]);
 
 export default eslintConfig;

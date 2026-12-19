@@ -1,5 +1,4 @@
 import type { PrismaClient } from "@prisma/client";
-import { slugify } from "@/lib/slug";
 
 type DbClient = Pick<PrismaClient, "party" | "alliance" | "electionAlliance" | "electionAllianceMember">;
 

@@ -15,7 +15,6 @@ export default async function SearchPage({
   const query = (q ?? "").trim();
   const page = Math.max(1, Number(pageRaw ?? "1") || 1);
   const take = 20;
-  const skip = (page - 1) * take;
 
   const { items: results, total: totalCount } = query
     ? await searchArticlesAdvanced({ query, page, pageSize: take })

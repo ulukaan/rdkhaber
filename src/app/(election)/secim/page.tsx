@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
-import { ElectionHubClient, type ElectionHubPayload } from "@/components/election/ElectionHubClient";
+import { type ElectionHubPayload } from "@/components/election/ElectionHubClient";
 import { ElectionPageHeader } from "@/components/election/ElectionPageHeader";
 import { ElectionPageShell } from "@/components/election/ElectionPageShell";
 import {

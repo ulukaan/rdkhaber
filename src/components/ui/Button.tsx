@@ -52,7 +52,6 @@ export function Button(props: ButtonAsButton | ButtonAsLink) {
     );
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { variant: _variant, size: _size, className: _className, ...rest } = props as ButtonAsButton;
   return (
     <button className={classes} {...rest}>

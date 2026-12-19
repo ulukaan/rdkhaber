@@ -1,12 +1,16 @@
 import { getVideoArticles } from "@/lib/articles";
+import { safeLoad } from "@/lib/safe-load";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { VideoCard } from "@/components/news/VideoCard";
 
 export const metadata = { title: "Video Haberler" };
 
+type VideoArticles = Awaited<ReturnType<typeof getVideoArticles>>;
+const EMPTY_VIDEOS: VideoArticles = [];
+
 export default async function VideoNewsPage() {
-  const videos = await getVideoArticles(24);
+  const videos = await safeLoad("videoArticles", () => getVideoArticles(24), EMPTY_VIDEOS);
 
   return (
     <Container className="py-6">

@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { Container } from "@/components/ui/Container";
 import { HoroscopeStrip } from "@/components/home/HoroscopeStrip";
 import { getDailyHoroscopes } from "@/lib/horoscope";
+import { safeLoad } from "@/lib/safe-load";
 
 export const metadata: Metadata = { title: "Burç Yorumları" };
 
 export default async function HoroscopePage() {
-  const items = await getDailyHoroscopes();
+  const items = await safeLoad("dailyHoroscopes", () => getDailyHoroscopes(), []);
 
   return (
     <Container className="py-8">

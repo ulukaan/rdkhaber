@@ -5,6 +5,7 @@ import {
   getMostReadArticles,
   getTrendingArticles,
 } from "@/lib/articles";
+import { safeLoad } from "@/lib/safe-load";
 import { Container } from "@/components/ui/Container";
 import { LineHeading } from "@/components/home/LineHeading";
 import { EnlerRankBlock } from "@/components/news/EnlerRankBlock";
@@ -16,12 +17,15 @@ export const metadata: Metadata = {
 
 export const revalidate = 300;
 
+type RankedArticles = Awaited<ReturnType<typeof getMostReadArticles>>;
+const EMPTY_ARTICLES: RankedArticles = [];
+
 export default async function EnlerPage() {
   const [mostRead, trending, mostCommented, mostBookmarked] = await Promise.all([
-    getMostReadArticles(10),
-    getTrendingArticles(10),
-    getMostCommentedArticles(10),
-    getMostBookmarkedArticles(10),
+    safeLoad("enler:mostRead", () => getMostReadArticles(10), EMPTY_ARTICLES),
+    safeLoad("enler:trending", () => getTrendingArticles(10), EMPTY_ARTICLES),
+    safeLoad("enler:mostCommented", () => getMostCommentedArticles(10), EMPTY_ARTICLES),
+    safeLoad("enler:mostBookmarked", () => getMostBookmarkedArticles(10), EMPTY_ARTICLES),
   ]);
 
   return (

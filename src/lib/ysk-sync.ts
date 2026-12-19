@@ -10,7 +10,6 @@ import {
   normalizeYskPlace,
   readYskVoteColumn,
   type YskElectionConfig,
-  type YskSandikResultRow,
 } from "@/lib/ysk-api";
 
 const YSK_ILCE_TO_SLUG: Record<string, string> = {
@@ -92,11 +91,6 @@ function slugForYskIlce(name: string) {
 function districtDisplayName(slug: string, yskName: string) {
   const known = DUZCE_DISTRICTS.find((d) => d.slug === slug);
   return known?.name ?? (yskName.replace(/^DÜZCE\s+/i, "").trim() || yskName);
-}
-
-function findDistrictRow(rows: YskSandikResultRow[], ilceName: string) {
-  const target = normalizeYskPlace(ilceName);
-  return rows.find((row) => normalizeYskPlace(row.ilce_ADI) === target && !row.belde_ADI);
 }
 
 export async function buildYskSyncPayload(config: YskElectionConfig): Promise<YskSyncPayload> {

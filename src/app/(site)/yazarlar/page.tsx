@@ -5,7 +5,11 @@ import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { getPublicAuthors } from "@/lib/authors";
 import { roleLabel } from "@/lib/role";
+import { safeLoad } from "@/lib/safe-load";
 import { getSettings } from "@/lib/settings";
+
+type PublicAuthor = Awaited<ReturnType<typeof getPublicAuthors>>;
+const EMPTY_AUTHORS: PublicAuthor = [];
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSettings();
@@ -16,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AuthorsIndexPage() {
-  const authors = await getPublicAuthors();
+  const authors = await safeLoad("publicAuthors", () => getPublicAuthors(), EMPTY_AUTHORS);
 
   return (
     <Container className="py-8">

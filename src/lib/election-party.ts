@@ -1,4 +1,4 @@
-import type { PartySupportRole, Prisma, PrismaClient, RoundStatus } from "@prisma/client";
+import type { PartySupportRole, PrismaClient, RoundStatus } from "@prisma/client";
 import { resolvePartyColor } from "@/lib/election-candidate-photo";
 import { slugify } from "@/lib/slug";
 

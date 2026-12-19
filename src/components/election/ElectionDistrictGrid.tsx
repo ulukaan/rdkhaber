@@ -1,4 +1,4 @@
-import { computeBoxPct, formatElectionCount, formatElectionPercent } from "@/lib/election";
+import { computeBoxPct, formatElectionPercent } from "@/lib/election";
 import { cn } from "@/lib/utils";
 
 export type ElectionDistrictView = {

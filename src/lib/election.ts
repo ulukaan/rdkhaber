@@ -148,14 +148,20 @@ export const getElectionBySlug = cache(async (slug: string) => {
 });
 
 export const getPrimaryElection = cache(async () => {
-  const election = await prisma.election.findFirst({
-    where: {
-      isPrimary: true,
-      status: { in: ["UPCOMING", "LIVE", "FINISHED"] },
-    },
-    include: electionPageInclude,
-  });
-  return election;
+  // Header'daki seçim bandı her sayfada render ediliyor; veritabanı hatasında
+  // bandı gizliyoruz, sayfayı düşürmüyoruz.
+  try {
+    return await prisma.election.findFirst({
+      where: {
+        isPrimary: true,
+        status: { in: ["UPCOMING", "LIVE", "FINISHED"] },
+      },
+      include: electionPageInclude,
+    });
+  } catch (error) {
+    console.error("[getPrimaryElection]", error);
+    return null;
+  }
 });
 
 export async function getElectionNewsArticles(categorySlug: string | null, limit = 6) {

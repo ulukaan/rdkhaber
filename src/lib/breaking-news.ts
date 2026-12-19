@@ -1,7 +1,7 @@
 /** Son dakika haberlerinin sitede görünür kalma süresi (saat). */
 export const BREAKING_TTL_HOURS = 24;
 
-export function breakingExpiresAt(publishedAt: Date | null | undefined, from = new Date()) {
+export function breakingExpiresAt(publishedAt: Date | null | undefined) {
   if (!publishedAt) return null;
   return new Date(publishedAt.getTime() + BREAKING_TTL_HOURS * 60 * 60 * 1000);
 }
@@ -15,7 +15,7 @@ export function isActiveBreaking(
   const publishedAt =
     article.publishedAt instanceof Date ? article.publishedAt : new Date(article.publishedAt);
   if (Number.isNaN(publishedAt.getTime())) return false;
-  const expiresAt = breakingExpiresAt(publishedAt, now);
+  const expiresAt = breakingExpiresAt(publishedAt);
   return expiresAt !== null && expiresAt.getTime() > now.getTime();
 }
 

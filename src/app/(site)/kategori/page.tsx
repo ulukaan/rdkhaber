@@ -4,11 +4,12 @@ import { prisma } from "@/lib/prisma";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { categoryHref } from "@/lib/category-path";
+import { safeLoad } from "@/lib/safe-load";
 
 export const metadata: Metadata = { title: "Kategoriler" };
 
-export default async function CategoriesIndexPage() {
-  const categories = await prisma.category.findMany({
+function loadCategories() {
+  return prisma.category.findMany({
     orderBy: { order: "asc" },
     include: {
       _count: {
@@ -16,6 +17,13 @@ export default async function CategoriesIndexPage() {
       },
     },
   });
+}
+
+type CategoryList = Awaited<ReturnType<typeof loadCategories>>;
+const EMPTY_CATEGORIES: CategoryList = [];
+
+export default async function CategoriesIndexPage() {
+  const categories = await safeLoad("categoryIndex", loadCategories, EMPTY_CATEGORIES);
 
   return (
     <Container className="py-8">
@@ -23,6 +31,11 @@ export default async function CategoriesIndexPage() {
       <p className="mb-6 -mt-2 text-sm text-ink-soft">
         Haberleri konuya göre inceleyin.
       </p>
+      {categories.length === 0 ? (
+        <p className="border border-dashed border-border bg-surface p-8 text-sm text-ink-soft">
+          Kategoriler şu anda yüklenemedi. Lütfen daha sonra yeniden deneyin.
+        </p>
+      ) : (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {categories.map((c) => (
           <Link
@@ -44,6 +57,7 @@ export default async function CategoriesIndexPage() {
           </Link>
         ))}
       </div>
+      )}
     </Container>
   );
 }
