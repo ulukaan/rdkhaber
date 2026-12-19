@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { User } from "lucide-react";
 import { avatarFallbackUrl, logoFallbackUrl } from "@/lib/media-fallback";
+import { resolvePublicMediaUrl } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 
 type SafeMediaImageProps = {
@@ -22,7 +23,7 @@ export function SafeMediaImage({
   variant = "cover",
   iconFallback = false,
 }: SafeMediaImageProps) {
-  const primary = src?.trim() || "";
+  const primary = resolvePublicMediaUrl(src) ?? "";
   const fallback =
     variant === "avatar"
       ? avatarFallbackUrl(fallbackName, 176)

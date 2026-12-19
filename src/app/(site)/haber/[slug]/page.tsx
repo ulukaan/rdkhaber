@@ -43,6 +43,7 @@ import { PushSubscribeButton } from "@/components/pwa/PushSubscribeButton";
 import { categoryHref } from "@/lib/category-path";
 import { sharePostPath } from "@/lib/share-post";
 import { getSiteUrl } from "@/lib/site-url";
+import { resolvePublicMediaUrl } from "@/lib/media-url";
 import { BreakingBadge } from "@/components/news/BreakingBadge";
 import { isActiveBreaking } from "@/lib/breaking-news";
 
@@ -56,10 +57,11 @@ export async function generateMetadata({
   if (!article) return { title: "Haber Bulunamadı" };
   const siteUrl = getSiteUrl();
   const shareImage = `${siteUrl}${sharePostPath(article.slug)}`;
-  const coverImage = article.coverImageUrl
-    ? article.coverImageUrl.startsWith("http")
-      ? article.coverImageUrl
-      : `${siteUrl}${article.coverImageUrl}`
+  const resolvedCover = resolvePublicMediaUrl(article.coverImageUrl);
+  const coverImage = resolvedCover
+    ? resolvedCover.startsWith("http")
+      ? resolvedCover
+      : `${siteUrl}${resolvedCover}`
     : null;
   // Google Görseller için kapak; paylaşım kartı yedek
   const ogImages = [

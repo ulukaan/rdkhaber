@@ -1,3 +1,4 @@
+import { resolvePublicMediaUrl } from "@/lib/media-url";
 import { getSiteUrl } from "@/lib/site-url";
 
 function absoluteUrl(pathOrUrl: string, siteUrl: string) {
@@ -22,7 +23,8 @@ type ArticleJsonLdInput = {
 export function buildNewsArticleJsonLd(input: ArticleJsonLdInput) {
   const siteUrl = getSiteUrl();
   const url = `${siteUrl}/haber/${input.slug}`;
-  const image = input.coverImageUrl ? absoluteUrl(input.coverImageUrl, siteUrl) : undefined;
+  const resolvedCover = resolvePublicMediaUrl(input.coverImageUrl);
+  const image = resolvedCover ? absoluteUrl(resolvedCover, siteUrl) : undefined;
   const logo = absoluteUrl(input.logoUrl?.trim() || "/brand/logo.png", siteUrl);
   const published = (input.publishedAt ?? input.updatedAt).toISOString();
 

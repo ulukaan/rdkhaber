@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { resolvePublicMediaUrl } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 
 // Kapak görseli yoksa (veya yüklenemezse) kategori rengine göre üretilen
@@ -27,13 +28,16 @@ export function CoverImage({
 }) {
   const [failed, setFailed] = useState(false);
 
-  if (src && !failed) {
-    const remote = /^https?:\/\//i.test(src);
-    const localUpload = src.startsWith("/uploads/");
+  const resolved = resolvePublicMediaUrl(src);
+
+  if (resolved && !failed) {
+    const remote = /^https?:\/\//i.test(resolved);
+    const localUpload =
+      resolved.startsWith("/uploads/") || resolved.startsWith("/wp-content/uploads/");
     return (
       <div className={cn("relative overflow-hidden bg-surface", className)}>
         <Image
-          src={src}
+          src={resolved}
           alt={alt}
           fill
           priority={priority}

@@ -1,4 +1,5 @@
 import sanitizeHtml from "sanitize-html";
+import { rewriteHtmlMediaUrls } from "@/lib/media-url";
 
 const ALLOWED_TAGS = [
   "p", "h2", "h3", "h4", "blockquote",
@@ -7,7 +8,7 @@ const ALLOWED_TAGS = [
 ];
 
 export function sanitizeArticleHtml(content: string) {
-  return sanitizeHtml(content, {
+  const clean = sanitizeHtml(content, {
     allowedTags: ALLOWED_TAGS,
     allowedAttributes: {
       a: ["href", "target", "rel"],
@@ -27,6 +28,7 @@ export function sanitizeArticleHtml(content: string) {
       }),
     },
   });
+  return rewriteHtmlMediaUrls(clean);
 }
 
 export function htmlToSpeechText(html: string) {

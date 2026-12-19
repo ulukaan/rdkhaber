@@ -15,6 +15,7 @@ import {
   ElectionDistrictMapPanel,
 } from "@/components/election/ElectionDistrictMapPanel";
 import { computeBoxPct, formatElectionPercent, RACE_TYPE_LABELS } from "@/lib/election";
+import { resolvePublicMediaUrl } from "@/lib/media-url";
 import { ElectionCouncilSeatsPanel } from "@/components/election/ElectionCouncilSeatsPanel";
 import type { CouncilSeatView } from "@/lib/election-engine";
 import { cn } from "@/lib/utils";
@@ -181,7 +182,7 @@ export function ElectionHubClient({
               >
                 {article.coverImageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={article.coverImageUrl} alt="" className="aspect-[16/9] w-full object-cover" />
+                  <img src={resolvePublicMediaUrl(article.coverImageUrl) ?? article.coverImageUrl} alt="" className="aspect-[16/9] w-full object-cover" />
                 ) : (
                   <div className="aspect-[16/9] bg-gradient-to-br from-surface to-border" />
                 )}

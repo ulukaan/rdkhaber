@@ -121,6 +121,7 @@ const nextConfig: NextConfig = {
       { source: "/brand/:path*", headers: longCache },
       { source: "/partiler/:path*", headers: longCache },
       { source: "/reklam/:path*", headers: longCache },
+      { source: "/wp-content/uploads/:path*", headers: longCache },
       {
         source: "/:path*",
         headers: securityHeaders,
