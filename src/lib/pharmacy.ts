@@ -47,7 +47,7 @@ function unescapeJsString(raw: string) {
     .replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
 }
 
-function parseWidgetHtml(html: string): DutyPharmacy[] {
+export function parsePharmacyWidgetHtml(html: string): DutyPharmacy[] {
   const blocks = [...html.matchAll(/<div class="eczane">([\s\S]*?)<\/div>/gi)];
   return blocks
     .map((block) => {
@@ -61,10 +61,13 @@ function parseWidgetHtml(html: string): DutyPharmacy[] {
       const district = (chunk.match(/<b>([^<]+)<\/b>/i)?.[1] ?? "").trim();
       const addressRaw =
         chunk.match(/class="_a"><\/i>\s*:\s*([\s\S]*?)(?:<\/p>|$)/i)?.[1] ?? "";
-      const address = addressRaw
+      let address = addressRaw
         .replace(/<[^>]+>/g, " ")
         .replace(/\s+/g, " ")
         .trim();
+      if (district && address.toLocaleLowerCase("tr-TR").startsWith(district.toLocaleLowerCase("tr-TR"))) {
+        address = address.slice(district.length).trim();
+      }
       return { name, phone, address, district: district || undefined };
     })
     .filter((row) => row.name && row.address);
@@ -79,13 +82,17 @@ function normalizeDistrict(value?: string | null) {
     .trim();
 }
 
-function filterByDistrict(items: DutyPharmacy[], districtName?: string) {
+const OTHER_DISTRICT_NAMES = DUZCE_DISTRICTS.filter((d) => d.slug !== "merkez").map((d) =>
+  normalizeDistrict(d.name),
+);
+
+/** Merkez: diğer ilçeler dışındaki tüm kayıtlar (Konuralp, Kalıcı Konutlar vb.). */
+export function filterDutyPharmaciesByDistrict(items: DutyPharmacy[], districtName?: string) {
   if (!districtName || normalizeDistrict(districtName) === "merkez") {
-    const merkez = items.filter((item) => {
+    return items.filter((item) => {
       const d = normalizeDistrict(item.district);
-      return !d || d === "merkez" || d.includes("merkez");
+      return !OTHER_DISTRICT_NAMES.some((name) => d.includes(name));
     });
-    return merkez.length > 0 ? merkez : items;
   }
   const target = normalizeDistrict(districtName);
   return items.filter((item) => normalizeDistrict(item.district).includes(target));
@@ -104,9 +111,6 @@ export async function fetchDutyPharmaciesFromWidget(
       type: "iframe",
       ref: "duzceradikal.com",
     });
-    if (districtName && normalizeDistrict(districtName) !== "merkez") {
-      params.set("ilce", districtName);
-    }
 
     const res = await fetch(`https://widget.eczaneleri.org/api/widget/get.php?${params}`, {
       headers: {
@@ -114,16 +118,16 @@ export async function fetchDutyPharmaciesFromWidget(
         "User-Agent": UA,
         Referer: `https://widget.eczaneleri.org/api/widget/iframe.php?key=${encodeURIComponent(key)}`,
       },
-      next: { revalidate: REVALIDATE },
-      signal: AbortSignal.timeout(10000),
+      cache: "no-store",
+      signal: AbortSignal.timeout(12000),
     });
     if (!res.ok) return null;
     const js = await res.text();
     const htmlMatch = js.match(/var\s+eorg_html\s*=\s*"((?:\\.|[^"\\])*)"/);
     if (!htmlMatch?.[1]) return null;
-    const items = parseWidgetHtml(unescapeJsString(htmlMatch[1]));
+    const items = parsePharmacyWidgetHtml(unescapeJsString(htmlMatch[1]));
     if (items.length === 0) return null;
-    return filterByDistrict(items, districtName);
+    return filterDutyPharmaciesByDistrict(items, districtName);
   } catch {
     return null;
   }
@@ -168,13 +172,22 @@ export async function fetchDutyPharmaciesFromCollectApi(
 }
 
 /** CollectAPI varsa onu, yoksa eczaneleri.org widget’ını kullanır. */
+export async function getDutyPharmacyResult(
+  city = "Düzce",
+  district?: string,
+): Promise<{ ok: boolean; items: DutyPharmacy[] }> {
+  const fromApi = await fetchDutyPharmaciesFromCollectApi(city, district);
+  if (fromApi && fromApi.length > 0) return { ok: true, items: fromApi };
+
+  const fromWidget = await fetchDutyPharmaciesFromWidget(district);
+  if (fromWidget) return { ok: true, items: fromWidget };
+  return { ok: false, items: [] };
+}
+
 export async function getDutyPharmacies(
   city = "Düzce",
   district?: string,
 ): Promise<DutyPharmacy[]> {
-  const fromApi = await fetchDutyPharmaciesFromCollectApi(city, district);
-  if (fromApi && fromApi.length > 0) return fromApi;
-
-  const fromWidget = await fetchDutyPharmaciesFromWidget(district);
-  return fromWidget ?? [];
+  const result = await getDutyPharmacyResult(city, district);
+  return result.items;
 }

@@ -26,11 +26,11 @@ describe("captcha helpers", () => {
     expect(captchaConfigured()).toBe(true);
   });
 
-  it("anahtar yokken doğrulama atlanır (prod dahil)", async () => {
+  it("üretimde anahtar yokken doğrulama reddedilir", async () => {
     vi.stubEnv("NODE_ENV", "production");
     delete process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
     delete process.env.TURNSTILE_SECRET_KEY;
-    await expect(verifyTurnstileToken("")).resolves.toBe(true);
+    await expect(verifyTurnstileToken("")).resolves.toBe(false);
   });
 
   it("anahtar varken boş token reddedilir", async () => {

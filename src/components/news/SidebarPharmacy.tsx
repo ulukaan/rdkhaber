@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { ChevronDown, MapPin, Phone } from "lucide-react";
 import { buildPharmacyWidgetUrl, DUZCE_DISTRICTS, type DutyPharmacy } from "@/lib/pharmacy";
@@ -32,17 +32,35 @@ function formatPhone(phone: string) {
 export function SidebarPharmacy({
   initialDistrict = "merkez",
   initialPharmacies = [],
+  unavailable = false,
 }: {
   initialDistrict?: string;
   initialPharmacies?: DutyPharmacy[];
+  unavailable?: boolean;
 }) {
   const [district, setDistrict] = useState(initialDistrict);
   const [items, setItems] = useState(initialPharmacies);
   const [openId, setOpenId] = useState(initialPharmacies[0]?.name ?? "");
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [useWidget, setUseWidget] = useState(initialPharmacies.length === 0);
+  const [useWidget, setUseWidget] = useState(unavailable);
   const widgetUrl = buildPharmacyWidgetUrl(district);
+
+  useEffect(() => {
+    if (initialPharmacies.length > 0 || !unavailable) return;
+    start(async () => {
+      const result = await loadDutyPharmaciesAction(initialDistrict);
+      if (result.unavailable) {
+        setUseWidget(true);
+        setItems([]);
+        setOpenId("");
+        return;
+      }
+      setUseWidget(false);
+      setItems(result.items ?? []);
+      setOpenId(result.items?.[0]?.name ?? "");
+    });
+  }, [initialDistrict, initialPharmacies.length, unavailable]);
 
   const districtName = useMemo(
     () => DUZCE_DISTRICTS.find((d) => d.slug === district)?.name ?? "Merkez",
@@ -55,16 +73,16 @@ export function SidebarPharmacy({
     if (useWidget) return;
     start(async () => {
       const result = await loadDutyPharmaciesAction(slug);
-      if (result && "error" in result) {
+      if (result.unavailable) {
         setUseWidget(true);
         setError(null);
         setItems([]);
         setOpenId("");
         return;
       }
-      const next = result?.items ?? [];
+      const next = result.items ?? [];
       if (next.length === 0) {
-        setUseWidget(true);
+        setUseWidget(false);
         setItems([]);
         setOpenId("");
         return;

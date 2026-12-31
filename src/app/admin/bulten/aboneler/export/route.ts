@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
+import { csvCell } from "@/lib/csv";
 
 export async function GET() {
   await requireRole(["ADMIN"]);
@@ -12,11 +13,11 @@ export async function GET() {
     ["email", "name", "status", "source", "createdAt"].join(","),
     ...subscribers.map((s) =>
       [
-        s.email,
+        csvCell(s.email),
         csvCell(s.name ?? ""),
-        s.status,
-        s.source,
-        s.createdAt.toISOString(),
+        csvCell(s.status),
+        csvCell(s.source),
+        csvCell(s.createdAt.toISOString()),
       ].join(","),
     ),
   ];
@@ -25,11 +26,7 @@ export async function GET() {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": 'attachment; filename="bulten-aboneler.csv"',
+      "Cache-Control": "private, no-store",
     },
   });
-}
-
-function csvCell(value: string) {
-  if (/[",\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
-  return value;
 }

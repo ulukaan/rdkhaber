@@ -1,3 +1,4 @@
+import { sanitizeArticleHtml } from "@/lib/article-html";
 import { formatDate } from "@/lib/utils";
 
 type Update = {
@@ -31,7 +32,7 @@ export function LiveBlogTimeline({ updates }: { updates: Update[] }) {
             {u.title ? <p className="mt-1 font-bold text-ink">{u.title}</p> : null}
             <div
               className="prose prose-sm mt-1 max-w-none text-ink-soft"
-              dangerouslySetInnerHTML={{ __html: u.body }}
+              dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(u.body) }}
             />
           </li>
         ))}

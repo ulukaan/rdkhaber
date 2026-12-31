@@ -35,7 +35,7 @@ import { ArticleImageGallery } from "@/components/news/ArticleImageGallery";
 import { AuthorByline } from "@/components/news/AuthorByline";
 import { articleListenText, sanitizeArticleHtml } from "@/lib/article-html";
 import { authorHref } from "@/lib/authors";
-import { buildNewsArticleJsonLd } from "@/lib/json-ld";
+import { buildNewsArticleJsonLd, serializeJsonLd } from "@/lib/json-ld";
 import { RecordArticleRead } from "@/components/account/RecordArticleRead";
 import { CorrectionBanner } from "@/components/news/CorrectionBanner";
 import { LiveBlogTimeline } from "@/components/news/LiveBlogTimeline";
@@ -188,7 +188,7 @@ export default async function ArticlePage({
     <article>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <header
         id="article-main"

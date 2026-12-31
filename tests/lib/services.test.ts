@@ -11,7 +11,12 @@ const FIXTURE = `<div class="vefat-grid"><div class="vefat-card"><div class="car
                                 <span class="info-value">F&#x130;KR&#x130;</span></div></div></div></div>`;
 
 import { describe, expect, it } from "vitest";
-import { buildPharmacyWidgetUrl, DEFAULT_EZCANE_WIDGET_KEY } from "@/lib/pharmacy";
+import {
+  buildPharmacyWidgetUrl,
+  DEFAULT_EZCANE_WIDGET_KEY,
+  filterDutyPharmaciesByDistrict,
+  parsePharmacyWidgetHtml,
+} from "@/lib/pharmacy";
 import {
   filterObituariesByBurialDate,
   parseObituariesFromHtml,
@@ -39,6 +44,30 @@ const ANNOUNCEMENT_DETAIL_FIXTURE = `<h1 class="article-title">2026 GELİR TARİ
 <span class="article-attachment-size">12 KB</span></a></div>`;
 
 describe("service urls", () => {
+  it("parses eczaneleri.org widget cards", () => {
+    const html =
+      '<div class="eczane"><p><a href="https://maps.example">Bahçelievler Eczanesi <i class="_m"></i></a><br/><i class="_p"></i> : 03804116348<br/><i class="_a"></i> : <b>Merkez </b> Nalbantoglu Mah. 2. Düzce Bulvarı 17/5b</p></div>';
+    const rows = parsePharmacyWidgetHtml(html);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.name).toBe("Bahçelievler Eczanesi");
+    expect(rows[0]?.phone).toBe("03804116348");
+    expect(rows[0]?.district).toBe("Merkez");
+    expect(rows[0]?.address).toContain("Nalbantoglu");
+  });
+
+  it("keeps Konuralp and Kalıcı Konutlar in the Merkez list", () => {
+    const rows = filterDutyPharmaciesByDistrict(
+      [
+        { name: "Park", address: "Konuralp", phone: "1", district: "Konuralp" },
+        { name: "Bahçe", address: "Kalıcı", phone: "2", district: "Kalıcı Konutlar" },
+        { name: "Kent", address: "Merkez", phone: "3", district: "Merkez" },
+        { name: "Akçakoca Ecz", address: "Akçakoca", phone: "4", district: "Akçakoca" },
+      ],
+      "Merkez",
+    );
+    expect(rows.map((row) => row.name)).toEqual(["Park", "Bahçe", "Kent"]);
+  });
+
   it("builds pharmacy widget url with district", () => {
     const url = buildPharmacyWidgetUrl("akcakoca");
     expect(url).toContain(DEFAULT_EZCANE_WIDGET_KEY);

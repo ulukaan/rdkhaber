@@ -58,7 +58,7 @@ import { safeLoad } from "@/lib/safe-load";
 import { cookies } from "next/headers";
 import { CITY_COOKIE, resolveCity } from "@/lib/cities";
 import { getCityWeather } from "@/lib/weather";
-import { getDutyPharmacies } from "@/lib/pharmacy";
+import { getDutyPharmacyResult } from "@/lib/pharmacy";
 import { RankedNewsHoverList } from "@/components/news/RankedNewsHoverList";
 import { getLeagueTable } from "@/lib/league-table";
 import { getDailyNewspapers } from "@/lib/newspapers";
@@ -185,7 +185,7 @@ export default async function HomePage() {
       ? safeLoad("forYou", () => getPersonalizedArticles(session.user.id, 6), EMPTY_ARTICLES)
       : Promise.resolve(EMPTY_ARTICLES),
     safeLoad("weather", () => getCityWeather(prayerCity), null),
-    safeLoad("pharmacies", () => getDutyPharmacies("Düzce"), []),
+    safeLoad("pharmacies", () => getDutyPharmacyResult("Düzce"), { ok: false, items: [] }),
     safeLoad("leagueTable", () => getLeagueTable("tur.1"), null),
     needNewspapers
       ? safeLoad("newspapers", () => getDailyNewspapers(), [])
@@ -493,7 +493,10 @@ export default async function HomePage() {
               <RankedNewsHoverList articles={mostRead} />
             </div>
           ) : null}
-          <SidebarPharmacy initialPharmacies={pharmacies ?? []} />
+          <SidebarPharmacy
+            initialPharmacies={pharmacies?.items ?? []}
+            unavailable={!pharmacies?.ok}
+          />
           {needOfficialAds ? <SidebarOfficialAds data={officialAds} /> : null}
           {settings.showTrendingWeek !== "0" && trendingWeek.length > 0 ? (
             <div className="border border-border bg-white p-4">

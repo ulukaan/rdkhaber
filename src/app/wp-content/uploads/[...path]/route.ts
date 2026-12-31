@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { readLegacyWpUpload } from "@/lib/upload-path";
+import { uploadedFileResponse } from "@/lib/upload-response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,11 +15,5 @@ export async function GET(_req: Request, { params }: Params) {
     return new NextResponse("Not found", { status: 404 });
   }
 
-  return new NextResponse(new Uint8Array(file.buffer), {
-    status: 200,
-    headers: {
-      "Content-Type": file.mime,
-      "Cache-Control": "public, max-age=31536000, immutable",
-    },
-  });
+  return uploadedFileResponse(file);
 }

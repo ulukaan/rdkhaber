@@ -6,6 +6,16 @@ function absoluteUrl(pathOrUrl: string, siteUrl: string) {
   return `${siteUrl}${pathOrUrl.startsWith("/") ? "" : "/"}${pathOrUrl}`;
 }
 
+/** JSON-LD script kırılmasını önler: `<` kaçışı `</script>` enjeksiyonunu keser. */
+export function serializeJsonLd(data: unknown) {
+  return JSON.stringify(data)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
 type ArticleJsonLdInput = {
   title: string;
   summary: string;

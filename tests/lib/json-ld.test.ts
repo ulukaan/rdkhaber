@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach, afterEach } from "vitest";
-import { buildNewsArticleJsonLd } from "@/lib/json-ld";
+import { buildNewsArticleJsonLd, serializeJsonLd } from "@/lib/json-ld";
 
 describe("buildNewsArticleJsonLd", () => {
   const env = { ...process.env };
@@ -38,5 +38,11 @@ describe("buildNewsArticleJsonLd", () => {
     expect(ld.publisher.logo.url).toBe("https://duzceradikal.com/brand/logo.png");
     expect(ld.image).toEqual(["https://duzceradikal.com/uploads/cover.jpg"]);
     expect(ld.articleSection).toBe("Spor");
+  });
+
+  it("serializeJsonLd script kırılmasını engeller", () => {
+    const html = serializeJsonLd({ headline: '</script><script>alert(1)</script>' });
+    expect(html).not.toContain("</script>");
+    expect(html).toContain("\\u003c/script\\u003e");
   });
 });

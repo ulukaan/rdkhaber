@@ -1,7 +1,7 @@
-/** Cloudflare Turnstile doğrulaması — anahtarlar tanımlı değilse captcha atlanır. */
+/** Cloudflare Turnstile doğrulaması — üretimde anahtar yoksa form reddedilir. */
 export async function verifyTurnstileToken(token: string, remoteIp?: string) {
   if (!captchaConfigured()) {
-    return true;
+    return process.env.NODE_ENV !== "production";
   }
 
   const secret = process.env.TURNSTILE_SECRET_KEY?.trim();

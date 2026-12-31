@@ -18,7 +18,7 @@ import {
   parseCustomMetaTags,
   sanitizeCustomBodyEndHtml,
 } from "@/lib/custom-code";
-import { buildWebSiteJsonLd } from "@/lib/json-ld";
+import { buildWebSiteJsonLd, serializeJsonLd } from "@/lib/json-ld";
 import { normalizeGoogleSiteVerification } from "@/lib/google-site-verification";
 
 const geistSans = Geist({
@@ -114,7 +114,7 @@ export default async function RootLayout({
       <head>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(webSiteJsonLd) }}
         />
         <script
           dangerouslySetInnerHTML={{

@@ -6,7 +6,9 @@ import type { Role } from "@prisma/client";
 import authConfig from "@/auth.config";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, verifyPassword } from "@/lib/password";
-import { rateLimit } from "@/lib/rate-limit";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { openTotpSecret, verifyTotpCode } from "@/lib/totp";
+import { headers } from "next/headers";
 
 const REVALIDATE_MS = 5 * 60_000;
 
@@ -25,12 +27,12 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
       credentials: {
         email: { label: "E-posta", type: "email" },
         password: { label: "Şifre", type: "password" },
-        totpVerified: { label: "2FA", type: "text" },
+        totpCode: { label: "2FA", type: "text" },
       },
       authorize: async (credentials) => {
         const email = credentials?.email as string | undefined;
         const password = credentials?.password as string | undefined;
-        const totpVerified = credentials?.totpVerified === "1";
+        const totpCode = typeof credentials?.totpCode === "string" ? credentials.totpCode : "";
         if (!email || !password) return null;
 
         // Anahtar bilerek loginAction'dan farklı: loginAction zaten
@@ -42,6 +44,13 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
           windowMs: 15 * 60_000,
         });
         if (!limited.ok) return null;
+
+        const ip = clientIp(await headers());
+        const ipLimited = await rateLimit(`login-authorize-ip:${ip}`, {
+          limit: 20,
+          windowMs: 15 * 60_000,
+        });
+        if (!ipLimited.ok) return null;
 
         const user = await prisma.user.findUnique({ where: { email } });
         if (!user || !user.active) {
@@ -57,10 +66,14 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
 
         // totpSecret boşken totpEnabled true kalırsa kullanıcı hiçbir zaman
         // giriş yapamaz: loginAction 2FA adımını atlar (secret yok), burası ise
-        // totpVerified beklediği için reddeder. Secret yoksa 2FA'yı yok say.
-        if (user.totpEnabled && user.totpSecret && !totpVerified) {
-          console.warn("[authorize] reddedildi: 2FA doğrulanmadı");
-          return null;
+        // kod beklediği için reddeder. Secret yoksa 2FA'yı yok say.
+        // İstemciden gelen "doğrulandı" bayrağına güvenilmez; kod burada doğrulanır.
+        if (user.totpEnabled && user.totpSecret) {
+          const secret = openTotpSecret(user.totpSecret);
+          if (!secret || !verifyTotpCode(secret, totpCode)) {
+            console.warn("[authorize] reddedildi: 2FA doğrulanmadı");
+            return null;
+          }
         }
 
         return {
@@ -79,7 +92,13 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
       if (account?.provider !== "google" || !user.email) return true;
 
       const email = user.email.toLowerCase();
-      const existing = await prisma.user.findUnique({ where: { email } });
+      const existing = await prisma.user.findUnique({
+        where: { email },
+        select: { id: true, totpEnabled: true, totpSecret: true, active: true },
+      });
+      if (existing && (!existing.active || (existing.totpEnabled && existing.totpSecret))) {
+        return false;
+      }
       if (!existing) {
         await prisma.user.create({
           data: {

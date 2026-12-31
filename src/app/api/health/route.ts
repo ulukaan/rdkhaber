@@ -1,20 +1,18 @@
 import { NextResponse } from "next/server";
-import { timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
+import { readBearerOrRaw, safeEqual } from "@/lib/timing-safe";
 
 function authorized(req: Request) {
   const secret = process.env.HEALTH_CHECK_SECRET?.trim();
-  if (!secret) return true;
-  const auth = req.headers.get("authorization")?.trim();
-  if (!auth?.startsWith("Bearer ")) return false;
-  const token = auth.slice(7);
-  if (token.length !== secret.length) return false;
-  return timingSafeEqual(Buffer.from(token), Buffer.from(secret));
+  if (!secret) return false;
+  const token = readBearerOrRaw(req.headers.get("authorization"));
+  if (!token) return false;
+  return safeEqual(token, secret);
 }
 
 export async function GET(req: Request) {
   if (!authorized(req)) {
-    return NextResponse.json({ ok: false }, { status: 401 });
+    return NextResponse.json({ ok: true });
   }
 
   const started = Date.now();

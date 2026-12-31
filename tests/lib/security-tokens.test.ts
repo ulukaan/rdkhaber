@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { verifyCronSecret, verifyN8nSecret } from "@/lib/security-tokens";
+import { csvCell } from "@/lib/csv";
 import { safeEqual } from "@/lib/timing-safe";
 
 describe("verifyN8nSecret", () => {
@@ -37,6 +38,12 @@ describe("verifyCronSecret", () => {
   });
 });
 
+describe("csvCell", () => {
+  it("formül enjeksiyonunu nötralize eder", () => {
+    expect(csvCell("=CMD()")).toBe("'=CMD()");
+    expect(csvCell("+1+1")).toBe("'+1+1");
+  });
+});
 
 describe("safeEqual", () => {
   it("eşit değerleri kabul eder", () => {
