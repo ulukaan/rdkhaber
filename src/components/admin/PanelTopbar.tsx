@@ -9,6 +9,7 @@ import { panelBrandLabel, panelPathForRole, roleLabel } from "@/lib/role";
 import { signOutAction } from "@/actions/auth";
 import { getPanelBreadcrumb } from "@/lib/panel-nav";
 import { PanelBrand } from "@/components/admin/PanelBrand";
+import { ActiveUsersMenu } from "@/components/admin/ActiveUsersMenu";
 
 export function PanelTopbar({
   user,
@@ -85,6 +86,8 @@ export function PanelTopbar({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 md:gap-3">
+          {role === "ADMIN" ? <ActiveUsersMenu /> : null}
+
           <Link
             href="/"
             target="_blank"

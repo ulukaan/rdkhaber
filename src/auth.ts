@@ -107,6 +107,9 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
         token.picture = dbUser.avatarUrl;
         token.active = true;
         token.checkedAt = Date.now();
+        void prisma.user
+          .update({ where: { id: dbUser.id }, data: { lastSeenAt: new Date() } })
+          .catch(() => undefined);
         return token;
       }
 
@@ -116,6 +119,11 @@ export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
         token.active = true;
         token.checkedAt = Date.now();
         delete token.error;
+        if (user.id) {
+          void prisma.user
+            .update({ where: { id: user.id as string }, data: { lastSeenAt: new Date() } })
+            .catch(() => undefined);
+        }
         return token;
       }
 

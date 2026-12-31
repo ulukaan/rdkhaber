@@ -11,6 +11,7 @@
   --border: #e5e7eb;
   --card: #ffffff;
   --inverse: #14181f;
+  --online: #15803d;
   color-scheme: light;
 
   /* Yönetim paneli paleti — koyu kenar çubuğu, açık içerik alanı. */
@@ -30,6 +31,7 @@ html[data-theme="dark"] {
   --border: #2a3548;
   --card: #161d2b;
   --inverse: #0c1118;
+  --online: #4ade80;
   --panel-bg: #101722;
   color-scheme: dark;
 }
@@ -45,6 +47,7 @@ html[data-theme="dark"] {
   --color-border: var(--border);
   --color-card: var(--card);
   --color-inverse: var(--inverse);
+  --color-online: var(--online);
   --color-panel: var(--panel);
   --color-panel-alt: var(--panel-alt);
   --color-panel-line: var(--panel-line);

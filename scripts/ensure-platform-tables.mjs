@@ -13,6 +13,16 @@ async function columnExists(table, column) {
   return Number(rows[0]?.c ?? 0) > 0;
 }
 
+async function indexExists(table, index) {
+  const rows = await prisma.$queryRawUnsafe(
+    `SELECT COUNT(*) AS c FROM INFORMATION_SCHEMA.STATISTICS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?`,
+    table,
+    index,
+  );
+  return Number(rows[0]?.c ?? 0) > 0;
+}
+
 async function main() {
   if (!hasDatabaseUrl()) {
     skipMessage("ensure-platform-tables");
@@ -27,6 +37,16 @@ async function main() {
   if (!(await columnExists("User", "totpEnabled"))) {
     await prisma.$executeRawUnsafe(
       "ALTER TABLE `User` ADD COLUMN `totpEnabled` BOOLEAN NOT NULL DEFAULT false",
+    );
+  }
+  if (!(await columnExists("User", "lastSeenAt"))) {
+    await prisma.$executeRawUnsafe(
+      "ALTER TABLE `User` ADD COLUMN `lastSeenAt` DATETIME(3) NULL",
+    );
+  }
+  if (!(await indexExists("User", "User_lastSeenAt_idx"))) {
+    await prisma.$executeRawUnsafe(
+      "CREATE INDEX `User_lastSeenAt_idx` ON `User`(`lastSeenAt`)",
     );
   }
 

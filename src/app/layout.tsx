@@ -11,6 +11,7 @@ import { GoogleAdSense } from "@/components/ads/GoogleAdSense";
 import { hasActiveAdsenseSlotAds } from "@/lib/ads";
 import { GoogleAnalytics, GoogleTagManager } from "@next/third-parties/google";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { PresenceHeartbeat } from "@/components/presence/PresenceHeartbeat";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import {
   parseCustomLinkTags,
@@ -149,6 +150,7 @@ export default async function RootLayout({
         {!gtmId && gaId ? <GoogleAnalytics gaId={gaId} /> : null}
         <ThemeProvider>
           {children}
+          <PresenceHeartbeat />
           <ServiceWorkerRegister />
           <ConsentModeSync />
           <CookieConsent
