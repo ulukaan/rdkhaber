@@ -24,9 +24,6 @@ const REVALIDATE = 1800;
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
-/** e-Devlet resmi nöbetçi eczane sorgusu. */
-export const EDEVLET_PHARMACY_URL =
-  "https://www.turkiye.gov.tr/saglik-titck-nobetci-eczane-sorgulama";
 
 export function getEczaneWidgetKey() {
   return process.env.ECZANE_WIDGET_KEY?.trim() || DEFAULT_EZCANE_WIDGET_KEY;
