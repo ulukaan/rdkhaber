@@ -10,9 +10,10 @@ const FIXTURE = `<div class="vefat-grid"><div class="vefat-card"><div class="car
                     <div class="card-body"><div class="card-info-row"><span class="info-label">Baba Adı:</span>
                                 <span class="info-value">F&#x130;KR&#x130;</span></div></div></div></div>`;
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildPharmacyWidgetUrl,
+  getDutyPharmacyResult,
   DEFAULT_EZCANE_WIDGET_KEY,
   filterDutyPharmaciesByDistrict,
   parsePharmacyWidgetHtml,
@@ -66,6 +67,18 @@ describe("service urls", () => {
       "Merkez",
     );
     expect(rows.map((row) => row.name)).toEqual(["Park", "Bahçe", "Kent"]);
+  });
+
+  it("does not present another district's list when the source ignores the district", async () => {
+    const card =
+      '<div class="eczane"><p><a href="#">Kent Eczanesi</a><br/><i class="_p"></i> : 0380<br/><i class="_a"></i> : <b>Merkez </b> Aziziye Mah.</p></div>';
+    vi.stubGlobal("fetch", async () => new Response(`var eorg_html = "${card.replace(/"/g, '\\"')}";`));
+    try {
+      expect((await getDutyPharmacyResult("Düzce")).items).toHaveLength(1);
+      expect(await getDutyPharmacyResult("Düzce", "Akçakoca")).toEqual({ ok: false, items: [] });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("builds pharmacy widget url with district", () => {

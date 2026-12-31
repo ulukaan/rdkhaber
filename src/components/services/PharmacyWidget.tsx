@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { MapPin, Phone } from "lucide-react";
 import { buildPharmacyWidgetUrl, DUZCE_DISTRICTS, type DutyPharmacy } from "@/lib/pharmacy";
 import { loadDutyPharmaciesAction } from "@/actions/pharmacy";
+import { PharmacyDistrictNotice } from "@/components/services/PharmacyDistrictNotice";
 import { cn } from "@/lib/utils";
 
 export function PharmacyWidget({
@@ -97,6 +98,10 @@ export function PharmacyWidget({
             </li>
           ))}
         </ul>
+      ) : sourceDown && district !== "merkez" ? (
+        <div className="rounded-2xl border border-dashed border-border bg-surface">
+          <PharmacyDistrictNotice districtName={districtName} />
+        </div>
       ) : sourceDown ? (
         <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
           <p className="border-b border-border px-4 py-3 text-sm text-ink-soft">

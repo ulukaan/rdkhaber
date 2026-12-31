@@ -24,6 +24,10 @@ const REVALIDATE = 1800;
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
+/** e-Devlet resmi nöbetçi eczane sorgusu. */
+export const EDEVLET_PHARMACY_URL =
+  "https://www.turkiye.gov.tr/saglik-titck-nobetci-eczane-sorgulama";
+
 export function getEczaneWidgetKey() {
   return process.env.ECZANE_WIDGET_KEY?.trim() || DEFAULT_EZCANE_WIDGET_KEY;
 }
@@ -127,7 +131,9 @@ export async function fetchDutyPharmaciesFromWidget(
     if (!htmlMatch?.[1]) return null;
     const items = parsePharmacyWidgetHtml(unescapeJsString(htmlMatch[1]));
     if (items.length === 0) return null;
-    return filterDutyPharmaciesByDistrict(items, districtName);
+    const filtered = filterDutyPharmaciesByDistrict(items, districtName);
+    // Kaynak ilçe seçimini yok sayıp Merkez listesi veriyor: eşleşme yoksa "bilinmiyor" say.
+    return filtered.length > 0 ? filtered : null;
   } catch {
     return null;
   }

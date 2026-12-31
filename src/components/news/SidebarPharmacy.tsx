@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronDown, MapPin, Phone } from "lucide-react";
 import { buildPharmacyWidgetUrl, DUZCE_DISTRICTS, type DutyPharmacy } from "@/lib/pharmacy";
 import { loadDutyPharmaciesAction } from "@/actions/pharmacy";
+import { PharmacyDistrictNotice } from "@/components/services/PharmacyDistrictNotice";
 import { cn } from "@/lib/utils";
 
 function PharmacyCross() {
@@ -138,6 +139,8 @@ export function SidebarPharmacy({
                 Tüm listeyi aç →
               </Link>
             </div>
+          ) : useWidget && district !== "merkez" ? (
+            <PharmacyDistrictNotice districtName={districtName} />
           ) : useWidget ? (
             <iframe
               key={widgetUrl}
