@@ -7,7 +7,7 @@ import {
   type OfficialAd,
   type OfficialAdType,
   type OfficialAdsBundle,
-} from "@/lib/official-ads";
+} from "@/lib/official-ads-shared";
 import { cn } from "@/lib/utils";
 
 const ROTATE_MS = 5000;

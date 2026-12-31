@@ -32,6 +32,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  serverExternalPackages: ["@sentry/node"],
   images: {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 86400,

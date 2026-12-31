@@ -1,42 +1,29 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import https from "node:https";
+import {
+  DUZCE_CITY_ID,
+  OFFICIAL_AD_TYPES,
+  SITE_ORIGIN,
+  normalizeOfficialAdType,
+  type OfficialAd,
+  type OfficialAdType,
+  type OfficialAdsBundle,
+} from "@/lib/official-ads-shared";
 
-/** ilan.gov.tr şehir kodu — Düzce */
-export const DUZCE_CITY_ID = 36;
-
-export const OFFICIAL_AD_TYPES = [
-  { key: "icra", label: "İCRA", ats: 2, color: "#5BA3D9" },
-  { key: "ihale", label: "İHALE", ats: 3, color: "#7A9A9C" },
-  { key: "tebligat", label: "TEBLİGAT", ats: 4, color: "#E07A6A" },
-  { key: "personel", label: "PERSONEL ALIMI", ats: 5, color: "#E8B04A" },
-] as const;
-
-export type OfficialAdType = (typeof OFFICIAL_AD_TYPES)[number]["key"];
+export {
+  DUZCE_CITY_ID,
+  OFFICIAL_AD_TYPES,
+  getOfficialAdsListUrl,
+  normalizeOfficialAdType,
+  type OfficialAd,
+  type OfficialAdType,
+  type OfficialAdsBundle,
+} from "@/lib/official-ads-shared";
 
 const API_URL = "https://www.ilan.gov.tr/api/api/services/app/Ad/AdsByFilter";
-const SITE_ORIGIN = "https://www.ilan.gov.tr";
-const LIST_URL = `${SITE_ORIGIN}/ilan/tum-ilanlar?aci=${DUZCE_CITY_ID}&currentPage=1`;
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
-
-export type OfficialAd = {
-  id: string;
-  adNo: string;
-  title: string;
-  advertiserName: string;
-  city: string;
-  county: string | null;
-  adType: string | null;
-  typeKey: OfficialAdType | null;
-  publishedAt: string | null;
-  href: string;
-};
-
-export type OfficialAdsBundle = {
-  byType: Record<OfficialAdType, OfficialAd[]>;
-  totals: Record<OfficialAdType, number>;
-};
 
 type ApiAd = {
   id?: string | number;
@@ -56,15 +43,6 @@ function pickAdTypeLabel(filters: ApiAd["adTypeFilters"]): string | null {
     return key.includes("ilan tür") || key.includes("ilan tur");
   });
   return row?.value?.trim() || null;
-}
-
-export function normalizeOfficialAdType(raw: string | null | undefined): OfficialAdType | null {
-  const v = (raw ?? "").toLocaleUpperCase("tr-TR");
-  if (v.includes("İCRA") || v.includes("ICRA")) return "icra";
-  if (v.includes("İHALE") || v.includes("IHALE")) return "ihale";
-  if (v.includes("TEBLİGAT") || v.includes("TEBLIGAT")) return "tebligat";
-  if (v.includes("PERSONEL")) return "personel";
-  return null;
 }
 
 function mapAd(raw: ApiAd, fallbackType?: OfficialAdType): OfficialAd | null {
@@ -87,13 +65,6 @@ function mapAd(raw: ApiAd, fallbackType?: OfficialAdType): OfficialAd | null {
       ? path
       : `${SITE_ORIGIN}${path.startsWith("/") ? path : `/${path}`}`,
   };
-}
-
-export function getOfficialAdsListUrl(type?: OfficialAdType) {
-  if (!type) return LIST_URL;
-  const ats = OFFICIAL_AD_TYPES.find((t) => t.key === type)?.ats;
-  if (!ats) return LIST_URL;
-  return `${SITE_ORIGIN}/ilan/tum-ilanlar?aci=${DUZCE_CITY_ID}&ats=${ats}&currentPage=1`;
 }
 
 /**
