@@ -33,22 +33,23 @@ export function InstagramLatestCard({ post }: { post: InstagramPost }) {
         rel="noopener noreferrer"
         className="group block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
-        <div className="relative w-full overflow-hidden bg-[#f3f3f3]">
-          <div className="relative aspect-[4/5] w-full">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={post.imageUrl}
-              alt={post.caption || "Son Instagram paylaşımı"}
-              className="absolute inset-0 h-full w-full object-contain object-center p-0.5"
-              loading="lazy"
-              decoding="async"
-            />
-          </div>
+        <div className="w-full overflow-hidden bg-surface">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={post.imageUrl}
+            alt={post.caption || "Son Instagram paylaşımı"}
+            className="mx-auto block h-auto w-full object-contain"
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+          />
         </div>
         {post.caption ? (
-          <p className="line-clamp-3 px-4 py-3 text-sm leading-relaxed text-ink-soft group-hover:text-ink">
-            {post.caption}
-          </p>
+          <div className="px-4 py-3">
+            <p className="line-clamp-3 break-words text-sm leading-relaxed text-ink-soft group-hover:text-ink">
+              {post.caption.replace(/\s+/g, " ").trim()}
+            </p>
+          </div>
         ) : null}
       </Link>
     </div>

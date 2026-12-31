@@ -99,6 +99,72 @@ export function filterDutyPharmaciesByDistrict(items: DutyPharmacy[], districtNa
   return items.filter((item) => normalizeDistrict(item.district).includes(target));
 }
 
+const CHAMBER_URL = "https://www.duzceeo.org/nobetci-eczaneler";
+
+function decodeHtml(value: string) {
+  return value
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCharCode(parseInt(code, 16)));
+}
+
+function formatChamberDistrict(raw: string) {
+  const cleaned = raw.replace(/\s+/g, " ").trim();
+  const parts = cleaned.split("-").map((part) => part.trim()).filter(Boolean);
+  const label = parts.length > 1 ? parts[parts.length - 1] : cleaned;
+  if (normalizeDistrict(label) === "duzce merkez") return "Merkez";
+  return label;
+}
+
+/** Düzce Eczacı Odası nöbet kartlarından liste çıkarır. */
+export function parseChamberPharmacyHtml(html: string): DutyPharmacy[] {
+  const blocks = [
+    ...html.matchAll(/<h4 class="red border"><strong>\s*([^<]+?)\s*<\/strong><\/h4>\s*<p>([\s\S]*?)<\/p>/gi),
+  ];
+  return blocks
+    .map((block) => {
+      const name = decodeHtml(block[1]).replace(/\s+/g, " ").trim();
+      const body = block[2];
+      const districtRaw = decodeHtml(
+        body.match(/fa-arrow-right[^>]*>\s*<\/i>\s*([^<]+)/i)?.[1] ?? "",
+      )
+        .replace(/\s+/g, " ")
+        .trim();
+      const address = decodeHtml(body.match(/fa-home[^>]*>\s*<\/i>\s*([^<]+)/i)?.[1] ?? "")
+        .replace(/\s+/g, " ")
+        .trim();
+      const phone = (body.match(/href="tel:([^"]*)"/i)?.[1] ?? "").replace(/\s+/g, "").trim();
+      return {
+        name,
+        address,
+        phone,
+        district: districtRaw ? formatChamberDistrict(districtRaw) : undefined,
+      };
+    })
+    .filter((row) => row.name && row.address);
+}
+
+/** Resmi oda listesini çeker; ilçe seçimini yok saymaz. */
+export async function fetchDutyPharmaciesFromChamber(): Promise<DutyPharmacy[] | null> {
+  try {
+    const res = await fetch(CHAMBER_URL, {
+      headers: {
+        Accept: "text/html",
+        "User-Agent": UA,
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(12000),
+      redirect: "follow",
+    });
+    if (!res.ok) return null;
+    const items = parseChamberPharmacyHtml(await res.text());
+    return items.length > 0 ? items : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Servisler sayfasındaki eczaneleri.org widget’ından liste çıkarır. */
 export async function fetchDutyPharmaciesFromWidget(
   districtName?: string,
@@ -174,13 +240,18 @@ export async function fetchDutyPharmaciesFromCollectApi(
   }
 }
 
-/** CollectAPI varsa onu, yoksa eczaneleri.org widget’ını kullanır. */
+/** CollectAPI, yoksa Eczacı Odası, o da olmazsa eczaneleri.org widget’ını kullanır. */
 export async function getDutyPharmacyResult(
   city = "Düzce",
   district?: string,
 ): Promise<{ ok: boolean; items: DutyPharmacy[] }> {
   const fromApi = await fetchDutyPharmaciesFromCollectApi(city, district);
   if (fromApi && fromApi.length > 0) return { ok: true, items: fromApi };
+
+  const fromChamber = await fetchDutyPharmaciesFromChamber();
+  if (fromChamber) {
+    return { ok: true, items: filterDutyPharmaciesByDistrict(fromChamber, district) };
+  }
 
   const fromWidget = await fetchDutyPharmaciesFromWidget(district);
   if (fromWidget) return { ok: true, items: fromWidget };

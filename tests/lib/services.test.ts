@@ -16,6 +16,7 @@ import {
   getDutyPharmacyResult,
   DEFAULT_EZCANE_WIDGET_KEY,
   filterDutyPharmaciesByDistrict,
+  parseChamberPharmacyHtml,
   parsePharmacyWidgetHtml,
 } from "@/lib/pharmacy";
 import {
@@ -69,6 +70,38 @@ describe("service urls", () => {
     expect(rows.map((row) => row.name)).toEqual(["Park", "Bahçe", "Kent"]);
   });
 
+  it("parses Duzce pharmacist chamber duty cards", () => {
+    const html = `
+      <h4 class="red border"><strong>ÜLKER ECZANESİ</strong></h4>
+      <p> <i class='fa fa-arrow-right main-color'></i>
+          GÖLYAKA          <br>
+          <i class='fa fa-home main-color'></i>
+          İMAMLAR MAH. CUMHURİYET CAD. NO:24/A          <br>
+          <i class='fa fa-phone main-color'></i> <a class="gri" href="tel:03807114526">03807114526</a>
+      </p>
+      <h4 class="red border"><strong>PARK ECZANESİ</strong></h4>
+      <p> <i class='fa fa-arrow-right main-color'></i>
+          MERKEZ - KONURALP          <br>
+          <i class='fa fa-home main-color'></i>
+          ORHAN GAZİ MAH. KONURALP 431 SOKAK 93 F          <br>
+          <i class='fa fa-phone main-color'></i> <a class="gri" href="tel:03805248313">03805248313</a>
+      </p>`;
+    const rows = parseChamberPharmacyHtml(html);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({
+      name: "ÜLKER ECZANESİ",
+      district: "GÖLYAKA",
+      phone: "03807114526",
+    });
+    expect(rows[1]?.district).toBe("KONURALP");
+    expect(filterDutyPharmaciesByDistrict(rows, "Gölyaka").map((row) => row.name)).toEqual([
+      "ÜLKER ECZANESİ",
+    ]);
+    expect(filterDutyPharmaciesByDistrict(rows, "Merkez").map((row) => row.name)).toEqual([
+      "PARK ECZANESİ",
+    ]);
+  });
+
   it("does not present another district's list when the source ignores the district", async () => {
     const card =
       '<div class="eczane"><p><a href="#">Kent Eczanesi</a><br/><i class="_p"></i> : 0380<br/><i class="_a"></i> : <b>Merkez </b> Aziziye Mah.</p></div>';
@@ -76,6 +109,35 @@ describe("service urls", () => {
     try {
       expect((await getDutyPharmacyResult("Düzce")).items).toHaveLength(1);
       expect(await getDutyPharmacyResult("Düzce", "Akçakoca")).toEqual({ ok: false, items: [] });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("uses the chamber list for district pharmacies", async () => {
+    const chamberHtml = `
+      <h4 class="red border"><strong>ÜLKER ECZANESİ</strong></h4>
+      <p> <i class='fa fa-arrow-right main-color'></i> GÖLYAKA <br>
+          <i class='fa fa-home main-color'></i> İMAMLAR MAH. CUMHURİYET CAD. NO:24/A <br>
+          <a href="tel:03807114526">03807114526</a></p>`;
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("duzceeo.org")) return new Response(chamberHtml);
+      return new Response("var eorg_html = \"\";");
+    });
+    try {
+      expect(await getDutyPharmacyResult("Düzce", "Gölyaka")).toEqual({
+        ok: true,
+        items: [
+          {
+            name: "ÜLKER ECZANESİ",
+            address: "İMAMLAR MAH. CUMHURİYET CAD. NO:24/A",
+            phone: "03807114526",
+            district: "GÖLYAKA",
+          },
+        ],
+      });
+      expect(await getDutyPharmacyResult("Düzce", "Akçakoca")).toEqual({ ok: true, items: [] });
     } finally {
       vi.unstubAllGlobals();
     }

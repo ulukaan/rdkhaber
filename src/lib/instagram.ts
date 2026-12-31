@@ -1,7 +1,9 @@
 import { cache } from "react";
 
 const UA_META = "facebookexternalhit/1.1";
-const FETCH_TIMEOUT_MS = 5000;
+const UA_BROWSER =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+const FETCH_TIMEOUT_MS = 12000;
 const REVALIDATE_SECONDS = 3600;
 
 export type InstagramPost = {
@@ -12,15 +14,21 @@ export type InstagramPost = {
   username: string;
 };
 
-function decodeHtmlEntities(value: string): string {
-  return value
-    .replace(/&quot;/g, '"')
-    .replace(/&#039;/g, "'")
-    .replace(/&amp;/g, "&")
-    .replace(/&#xfc;/g, "ü")
-    .replace(/&#x2019;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">");
+export function decodeHtmlEntities(value: string): string {
+  let current = value;
+  for (let pass = 0; pass < 2; pass += 1) {
+    current = current
+      .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+      .replace(/&#(\d+);/g, (_, num) => String.fromCodePoint(Number(num)))
+      .replace(/&quot;/g, '"')
+      .replace(/&#039;/g, "'")
+      .replace(/&apos;/g, "'")
+      .replace(/&nbsp;/g, " ")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&");
+  }
+  return current;
 }
 
 export function instagramUsernameFromUrl(url: string): string | null {
@@ -49,8 +57,7 @@ async function fetchHtml(url: string, userAgent: string): Promise<string | null>
       },
       signal: controller.signal,
       next: {
-        revalidate:
-          process.env.NODE_ENV === "development" ? 60 : REVALIDATE_SECONDS,
+        revalidate: process.env.NODE_ENV === "development" ? 60 : REVALIDATE_SECONDS,
       },
     });
     if (!res.ok) return null;
@@ -62,10 +69,14 @@ async function fetchHtml(url: string, userAgent: string): Promise<string | null>
   }
 }
 
-function parseOgMeta(html: string) {
+async function fetchInstagramHtml(url: string): Promise<string | null> {
+  return (await fetchHtml(url, UA_META)) ?? (await fetchHtml(url, UA_BROWSER));
+}
+
+export function parseOgMeta(html: string) {
   const read = (property: string) => {
     const match = html.match(new RegExp(`property="${property}" content="([^"]+)"`, "i"));
-    return match?.[1]?.replace(/&amp;/g, "&") ?? null;
+    return match?.[1] ? decodeHtmlEntities(match[1]) : null;
   };
   return {
     image: read("og:image"),
@@ -74,51 +85,103 @@ function parseOgMeta(html: string) {
   };
 }
 
-function extractCaption(raw: string | null | undefined): string {
+export function extractCaption(raw: string | null | undefined): string {
   if (!raw) return "";
-  const decoded = decodeHtmlEntities(raw);
-  const colonMatch = decoded.match(/:\s*"([^"]+)"/);
-  if (colonMatch) return colonMatch[1].trim();
-  const plainMatch = decoded.match(/:\s*(.+?)\.?\s*$/);
-  if (plainMatch) return plainMatch[1].replace(/^"|"$/g, "").trim();
-  return decoded.trim();
+  const decoded = decodeHtmlEntities(raw).trim();
+  const quoted = decoded.match(/:\s*"([\s\S]+)"\.?\s*$/);
+  if (quoted?.[1]) return quoted[1].trim();
+  const plainMatch = decoded.match(/:\s*"?([\s\S]+?)"?\.?\s*$/);
+  if (plainMatch?.[1]) return plainMatch[1].trim();
+  return decoded;
 }
 
-function findLatestShortcode(profileHtml: string): string | null {
+export function findLatestShortcode(profileHtml: string): string | null {
   const match = profileHtml.match(/\/p\/([A-Za-z0-9_-]{8,15})/);
   return match?.[1] ?? null;
 }
 
-/** Profil gridindeki ilk önizleme = en son paylaşım; kare kırpım içermez. */
-function findFirstFeedThumbnail(profileHtml: string): string | null {
-  const match =
-    profileHtml.match(/https:\\\/\\\/scontent[^"']+/) ??
-    profileHtml.match(/https:\/\/scontent[^"'\s]+/);
-  if (!match) return null;
-  return match[0].replace(/\\u0026/g, "&").replace(/\\\//g, "/");
+function unescapeInstagramUrl(raw: string) {
+  return decodeHtmlEntities(
+    raw
+      .replace(/\\u0026/gi, "&")
+      .replace(/\\u0025/gi, "%")
+      .replace(/\\\//g, "/"),
+  );
 }
 
-function normalizeInstagramImageUrl(url: string): string {
+function isProfilePictureUrl(url: string) {
+  return /profile_pic/i.test(url) || /\/t51\.2885-19\//.test(url);
+}
+
+function isCroppedInstagramUrl(url: string) {
   try {
-    const parsed = new URL(url);
-    const stp = parsed.searchParams.get("stp");
-    if (stp && /c\d+/i.test(stp)) {
-      parsed.searchParams.set("stp", "dst-jpg_e35_s640x640_tt6");
-    }
-    return parsed.toString();
+    const stp = new URL(url).searchParams.get("stp") ?? "";
+    return /(?:^|_)c\d+\./i.test(stp);
   } catch {
-    return url.replace(/stp=[^&]+/, "stp=dst-jpg_e35_s640x640_tt6");
+    return /[?&]stp=c\d+/i.test(url);
   }
 }
 
-function pickImageUrl(
+function mediaFileName(url: string) {
+  try {
+    return new URL(url).pathname.split("/").pop() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function extractInstagramMediaUrls(html: string) {
+  const normalized = html
+    .replace(/\\u0026/gi, "&")
+    .replace(/\\u0025/gi, "%")
+    .replace(/\\\//g, "/");
+  return [...normalized.matchAll(/https:\/\/(?:scontent|instagram)[^"'\\\s<>]+/gi)].map((match) =>
+    unescapeInstagramUrl(match[0]),
+  );
+}
+
+/** og:image kare kırpımdır; aynı dosyanın kırpılmamış imzalı adresini seçer. */
+export function findFullPostImage(postHtml: string, ogImage: string | null): string | null {
+  const fileName = ogImage ? mediaFileName(ogImage) : null;
+  const candidates = extractInstagramMediaUrls(postHtml).filter((url) => {
+    if (isProfilePictureUrl(url) || isCroppedInstagramUrl(url)) return false;
+    return fileName ? url.includes(fileName) : /\/t51\.82787-15\//.test(url);
+  });
+  return (
+    candidates.find((url) => /[?&]stp=dst-jpg_e35_tt6(?:&|$)/.test(url)) ??
+    candidates.find((url) => /s640x640|p640x640|s750x750/.test(url)) ??
+    candidates[0] ??
+    null
+  );
+}
+
+/** Profil fotoğrafını atlayıp ilk paylaşım önizlemesini alır. */
+export function findFirstFeedThumbnail(profileHtml: string): string | null {
+  const matches = [
+    ...profileHtml.matchAll(/https:\\\/\\\/scontent[^"']+/g),
+    ...profileHtml.matchAll(/https:\/\/scontent[^"'\s]+/g),
+  ];
+  for (const match of matches) {
+    const url = unescapeInstagramUrl(match[0]);
+    if (!isProfilePictureUrl(url)) return url;
+  }
+  return null;
+}
+
+export function pickImageUrl(
   profileHtml: string,
   ogImage: string | null,
+  postHtml?: string | null,
 ): string | null {
-  const profileThumb = findFirstFeedThumbnail(profileHtml);
-  if (profileThumb) return profileThumb;
-  if (ogImage) return normalizeInstagramImageUrl(ogImage);
-  return null;
+  const fullPostImage = postHtml ? findFullPostImage(postHtml, ogImage) : null;
+  if (fullPostImage) return fullPostImage;
+  if (ogImage && !isProfilePictureUrl(ogImage) && !isCroppedInstagramUrl(ogImage)) {
+    return unescapeInstagramUrl(ogImage);
+  }
+  const feedThumb = findFirstFeedThumbnail(profileHtml);
+  if (feedThumb && !isCroppedInstagramUrl(feedThumb)) return feedThumb;
+  if (ogImage && !isProfilePictureUrl(ogImage)) return unescapeInstagramUrl(ogImage);
+  return feedThumb;
 }
 
 export const getLatestInstagramPost = cache(
@@ -126,27 +189,23 @@ export const getLatestInstagramPost = cache(
     const username = instagramUsernameFromUrl(profileUrl);
     if (!username) return null;
 
-    const profileHtml = await fetchHtml(`https://www.instagram.com/${username}/`, UA_META);
+    const profileHtml = await fetchInstagramHtml(`https://www.instagram.com/${username}/`);
     if (!profileHtml) return null;
 
     const shortcode = findLatestShortcode(profileHtml);
     if (!shortcode) return null;
 
     const postUrl = `https://www.instagram.com/p/${shortcode}/`;
-    const postHtml = await fetchHtml(postUrl, UA_META);
-    if (!postHtml) return null;
-
-    const og = parseOgMeta(postHtml);
-    const imageUrl = pickImageUrl(profileHtml, og.image);
+    const postHtml = await fetchInstagramHtml(postUrl);
+    const og = postHtml ? parseOgMeta(postHtml) : { image: null, title: null, description: null };
+    const imageUrl = pickImageUrl(profileHtml, og.image, postHtml);
     if (!imageUrl) return null;
-
-    const caption = extractCaption(og.description ?? og.title);
 
     return {
       shortcode,
       url: postUrl,
       imageUrl,
-      caption,
+      caption: extractCaption(og.description ?? og.title),
       username,
     };
   },

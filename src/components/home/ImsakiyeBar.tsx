@@ -133,15 +133,15 @@ function PrayerTimesRow({
   className?: string;
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-1 items-stretch overflow-x-auto", className)}>
+    <div className={cn("grid min-w-0 grid-cols-3 gap-1 sm:grid-cols-6", className)}>
       {day.slots.map((slot, index) => {
         const on = slot.key === active;
         return (
           <div
             key={slot.key}
             className={cn(
-              "relative flex min-w-[4.25rem] flex-1 flex-col items-center justify-center px-2 py-1 text-center sm:min-w-0 sm:px-3",
-              index > 0 && "border-l border-[#e5e7eb]",
+              "relative flex min-w-0 flex-col items-center justify-center px-1 py-1 text-center sm:px-2",
+              index > 0 && "sm:border-l sm:border-border",
             )}
           >
             <span
@@ -216,28 +216,32 @@ function Design2({ day }: { day: PrayerDay }) {
 
   return (
     <section className="mt-4 overflow-hidden border border-border bg-white" aria-label="İmsakiye">
-      <div className="flex flex-col gap-3 px-3 py-3 sm:px-4 lg:flex-row lg:items-center lg:gap-4">
-        <div className="flex shrink-0 items-center gap-2">
-          <RoseMotif />
-          <CityPicker cityName={day.city} />
+      <div className="flex flex-col gap-3 px-3 py-3 sm:px-4">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="flex items-center gap-2">
+            <RoseMotif className="hidden sm:block" />
+            <CityPicker cityName={day.city} />
+          </div>
+
+          <p
+            className="text-base font-extrabold tabular-nums tracking-tight sm:text-lg"
+            style={{ color: GREEN }}
+          >
+            {countdownLabel} {remainShort}
+          </p>
+
+          {day.hijri ? (
+            <p className="text-xs font-medium uppercase tracking-wide text-ink sm:text-sm">
+              {day.hijri}
+            </p>
+          ) : null}
+
+          <RoseMotif className="ml-auto hidden sm:block" />
         </div>
 
-        <p
-          className="shrink-0 text-base font-extrabold tabular-nums tracking-tight sm:text-lg"
-          style={{ color: GREEN }}
-        >
-          {countdownLabel} {remainShort}
-        </p>
-
-        {day.hijri ? (
-          <p className="shrink-0 text-xs font-medium uppercase tracking-wide text-ink sm:text-sm">
-            {day.hijri}
-          </p>
-        ) : null}
-
-        <PrayerTimesRow day={day} active={active} className="lg:justify-end" />
-
-        <RoseMotif className="ml-auto hidden lg:block" />
+        <div className="border-t border-border pt-2">
+          <PrayerTimesRow day={day} active={active} />
+        </div>
       </div>
     </section>
   );
