@@ -27,13 +27,13 @@ export function CoverImage({
   fallback?: "label" | "wash";
 }) {
   const [failed, setFailed] = useState(false);
+  // Küçültme başarısız olursa yer tutucuya düşmeden önce özgün dosya denenir.
+  const [raw, setRaw] = useState(false);
 
   const resolved = resolvePublicMediaUrl(src);
 
   if (resolved && !failed) {
     const remote = /^https?:\/\//i.test(resolved);
-    const localUpload =
-      resolved.startsWith("/uploads/") || resolved.startsWith("/wp-content/uploads/");
     return (
       <div className={cn("relative overflow-hidden bg-surface", className)}>
         <Image
@@ -42,10 +42,10 @@ export function CoverImage({
           fill
           priority={priority}
           sizes={sizes ?? "100vw"}
-          unoptimized={remote || localUpload}
+          unoptimized={remote || raw}
           className="object-cover transition duration-500 ease-out group-hover:scale-[1.03]"
           style={objectPosition ? { objectPosition } : undefined}
-          onError={() => setFailed(true)}
+          onError={() => (remote || raw ? setFailed(true) : setRaw(true))}
         />
       </div>
     );

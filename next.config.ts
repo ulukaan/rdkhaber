@@ -34,7 +34,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["@sentry/node"],
   images: {
-    formats: ["image/avif", "image/webp"],
+    // AVIF kodlamak paylaşımlı sunucuda işlemciyi çok yorar.
+    formats: ["image/webp"],
     minimumCacheTTL: 86400,
     remotePatterns: [
       {
