@@ -38,7 +38,7 @@ veya
 x-automation-key: <N8N_API_KEY>
 ```
 
-Sunucuda env sırası: `N8N_API_KEY` → yoksa `CRON_SECRET` → yoksa `AUTH_SECRET`.
+Sunucuda yalnızca `N8N_API_KEY` kabul edilir. `CRON_SECRET` ve `AUTH_SECRET` otomasyon anahtarı olarak kullanılmaz.
 
 Hostinger / `.env` örneği:
 
