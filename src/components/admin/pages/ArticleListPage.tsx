@@ -12,6 +12,7 @@ export async function ArticleListPage({
   description = "Tüm haberleri yönetin.",
   bulkEnabled = false,
   canDelete = false,
+  query = "",
 }: {
   basePath: string;
   filter?: "archived" | "featured" | "breaking" | "video";
@@ -19,9 +20,10 @@ export async function ArticleListPage({
   description?: string;
   bulkEnabled?: boolean;
   canDelete?: boolean;
+  query?: string;
 }) {
   const [articles, categoryRows] = await Promise.all([
-    getAllArticlesForPanel(filter),
+    getAllArticlesForPanel(filter, query),
     prisma.category.findMany({
       orderBy: [{ parentId: "asc" }, { order: "asc" }],
       select: { id: true, name: true, parent: { select: { name: true } } },
@@ -36,7 +38,11 @@ export async function ArticleListPage({
     <>
       <PageHeader
         title={title}
-        description={description}
+        description={
+          query
+            ? `“${query}” için ${articles.length.toLocaleString("tr-TR")} haber bulundu.`
+            : description
+        }
         action={
           <Button href={`${basePath}/yeni`} size="sm">
             <Plus className="h-4 w-4" /> Yeni Haber

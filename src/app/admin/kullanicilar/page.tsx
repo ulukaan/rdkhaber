@@ -19,14 +19,27 @@ import { roleLabel } from "@/lib/role";
 
 export const metadata = { title: "Kullanıcılar" };
 
-export default async function UsersPage() {
-  const users = await prisma.user.findMany({ orderBy: { createdAt: "desc" } });
+export default async function UsersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string | string[] }>;
+}) {
+  const { q } = await searchParams;
+  const query = typeof q === "string" ? q.trim() : "";
+  const users = await prisma.user.findMany({
+    where: query ? { OR: [{ name: { contains: query } }, { email: { contains: query } }] } : undefined,
+    orderBy: { createdAt: "desc" },
+  });
 
   return (
     <>
       <PageHeader
         title="Kullanıcılar"
-        description="Yönetici, editör ve üye hesaplarını yönetin."
+        description={
+          query
+            ? `“${query}” için ${users.length.toLocaleString("tr-TR")} kullanıcı bulundu.`
+            : "Yönetici, editör ve üye hesaplarını yönetin."
+        }
         action={
           <Button href="/admin/kullanicilar/yeni" size="sm">
             <Plus className="h-4 w-4" /> Yeni Kullanıcı

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Role } from "@prisma/client";
 import type { Session } from "next-auth";
+import type { PanelPendingCounts } from "@/lib/dashboard-data";
 import { PanelSidebar } from "@/components/admin/PanelSidebar";
 import { PanelTopbar } from "@/components/admin/PanelTopbar";
 
@@ -13,14 +14,14 @@ export function PanelChrome({
   user,
   siteName,
   logoUrl,
-  commentBadge,
+  pending,
   children,
 }: {
   role: Role;
   user: NonNullable<Session["user"]>;
   siteName: string;
   logoUrl?: string;
-  commentBadge: number;
+  pending?: PanelPendingCounts;
   children: React.ReactNode;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -81,7 +82,7 @@ export function PanelChrome({
       <div className="flex min-h-0 flex-1">
         <PanelSidebar
           role={role}
-          commentBadge={commentBadge}
+          pending={pending}
           collapsed={collapsed}
           onToggleCollapsed={toggleCollapsed}
           className="hidden h-full lg:flex"
@@ -101,7 +102,7 @@ export function PanelChrome({
             >
               <PanelSidebar
                 role={role}
-                commentBadge={commentBadge}
+                pending={pending}
                 onNavigate={() => setMobileOpen(false)}
                 onClose={() => setMobileOpen(false)}
                 touchFriendly
