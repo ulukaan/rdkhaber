@@ -59,7 +59,7 @@ export function ElectionAdminOverview({
     const result = await verifyElectionSnapshotAction(electionId);
     setVerifyLoading(false);
     if (result && "error" in result) {
-      setError(result.error);
+      setError(result.error ?? "İşlem tamamlanamadı.");
       return;
     }
     setMessage("Sonuç özeti resmî olarak doğrulandı.");
@@ -73,7 +73,7 @@ export function ElectionAdminOverview({
     const result = await refreshElectionEngineAction(electionId);
     setRefreshLoading(false);
     if (result && "error" in result) {
-      setError(result.error);
+      setError(result.error ?? "İşlem tamamlanamadı.");
       return;
     }
     setMessage("Veri motoru yenilendi; yeni sonuç özeti yayınlandı.");
