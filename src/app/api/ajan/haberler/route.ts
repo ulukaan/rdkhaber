@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createAutomationArticle, jsonError, jsonOk } from "@/lib/automation-api";
+import { htmlToSpeechText, sanitizeArticleHtml } from "@/lib/article-html";
 import { AJAN_IMZA, ajanHaberiAyikla, ajanYetkiliMi } from "@/lib/ajan-girdi";
 
 // Ajanların tek kapısı: okur ve yalnızca REVIEW (onay bekleyen) haber oluşturur.
@@ -10,9 +11,11 @@ const GUNLUK_SINIR = 30;
 
 function yetkili(request: NextRequest) {
   return ajanYetkiliMi(
-    request.headers.get("authorization"),
+    request.headers.get("authorization") || request.headers.get("x-api-key"),
     process.env.AJAN_API_KEY,
     process.env.N8N_API_KEY,
+    process.env.CRON_SECRET,
+    process.env.AUTH_SECRET,
   );
 }
 
@@ -41,6 +44,10 @@ export async function POST(request: NextRequest) {
     return jsonError(error instanceof Error ? error.message : "Geçersiz istek.", 400);
   }
 
+  if (!htmlToSpeechText(sanitizeArticleHtml(haber.content))) {
+    return jsonError("'content' okunabilir metin içermiyor.", 400);
+  }
+
   try {
     const [kategori, mukerrer, bugun] = await Promise.all([
       prisma.category.findUnique({ where: { slug: haber.categorySlug }, select: { id: true } }),
@@ -59,7 +66,15 @@ export async function POST(request: NextRequest) {
       status: "REVIEW",
       reporterName: AJAN_IMZA,
     });
-    return jsonOk({ id: article.id, title: article.title, status: article.status }, 201);
+    return jsonOk(
+      {
+        id: article.id,
+        title: article.title,
+        status: article.status,
+        adminUrl: `/admin/makaleler/${article.id}`,
+      },
+      201,
+    );
   } catch (error) {
     console.error("ajan/haberler", error);
     return jsonError("Haber kaydedilemedi.", 500);

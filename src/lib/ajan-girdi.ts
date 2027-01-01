@@ -8,14 +8,14 @@ function esitMi(a: string, b: string) {
   return timingSafeEqual(ozet(a), ozet(b));
 }
 
-/** Ajan anahtarı en az 24 karakter olmalı ve yönetici anahtarından farklı olmalı. */
+/** Ajan anahtarı en az 24 karakter olmalı ve daha yetkili anahtarların hiçbiriyle aynı olmamalı. */
 export function ajanYetkiliMi(
   header: string | null,
   ajanAnahtari: string | undefined,
-  yoneticiAnahtari: string | undefined,
+  ...digerAnahtarlar: (string | undefined)[]
 ) {
   const beklenen = ajanAnahtari?.trim() ?? "";
-  if (beklenen.length < 24 || beklenen === yoneticiAnahtari?.trim()) return false;
+  if (beklenen.length < 24 || digerAnahtarlar.some((a) => a?.trim() === beklenen)) return false;
   const gelen = (header ?? "").trim().replace(/^bearer\s+/i, "");
   return gelen !== "" && esitMi(gelen, beklenen);
 }
@@ -37,6 +37,34 @@ function metin(govde: Record<string, unknown>, alan: string, enFazla: number) {
   return deger.trim();
 }
 
+/** Düz metni paragraflara çevirir; HTML gelirse dokunmaz (temizlik kayıt sırasında yapılır). */
+export function icerigiHtmlYap(icerik: string) {
+  if (/<\/?[a-z][^>]*>/i.test(icerik)) return icerik;
+  return icerik
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .split(/(?:\r?\n[ \t]*){2,}/)
+    .map((p) => p.trim().replace(/\r?\n/g, "<br />"))
+    .filter(Boolean)
+    .map((p) => `<p>${p}</p>`)
+    .join("");
+}
+
+/** Etiketler virgülle birleşip 191 karakterlik seoKeywords sütununa da yazılır; sığmayanlar atılır. */
+function etiketleriAyikla(ham: unknown) {
+  if (!Array.isArray(ham)) return [];
+  const sonuc: string[] = [];
+  for (const deger of ham) {
+    if (typeof deger !== "string") continue;
+    const etiket = deger.trim().slice(0, 40).trim();
+    if (!etiket || sonuc.includes(etiket)) continue;
+    if (sonuc.length === 8 || [...sonuc, etiket].join(", ").length > 191) break;
+    sonuc.push(etiket);
+  }
+  return sonuc;
+}
+
 /** Yalnızca izin verilen alanları alır; status, manşet, tarih, yazar gibi alanlar yok sayılır. */
 export function ajanHaberiAyikla(ham: unknown): AjanHaber {
   if (!ham || typeof ham !== "object" || Array.isArray(ham)) throw new Error("Geçersiz gövde.");
@@ -53,21 +81,13 @@ export function ajanHaberiAyikla(ham: unknown): AjanHaber {
     throw new Error("'sourceUrl' http veya https olmalı.");
   }
 
-  const tags = Array.isArray(govde.tags)
-    ? govde.tags
-        .filter((t): t is string => typeof t === "string")
-        .map((t) => t.trim().slice(0, 40))
-        .filter(Boolean)
-        .slice(0, 8)
-    : [];
-
   return {
     title: metin(govde, "title", 160),
     summary: metin(govde, "summary", 400),
-    content: metin(govde, "content", 30_000),
+    content: icerigiHtmlYap(metin(govde, "content", 30_000)),
     categorySlug: metin(govde, "categorySlug", 80),
     sourceName: metin(govde, "sourceName", 120),
     sourceUrl,
-    tags,
+    tags: etiketleriAyikla(govde.tags),
   };
 }
