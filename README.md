@@ -145,6 +145,13 @@ Workflow sunucuda `git pull → npm ci → npm run build → tablo ensure` çal�
 
 Örnek: `curl -H "Authorization: Bearer $CRON_SECRET" https://site.com/api/cron/publish-scheduled`
 
+### Otomasyon ve haber ajanı API'leri
+
+- `/api/automation/...` (`N8N_API_KEY`): tam yetkili n8n / bot API'si.
+- `/api/ajan/haberler` (`AJAN_API_KEY`): yalnızca onay bekleyen haber oluşturur.
+
+Ayrıntılar: [apiler/README.md](apiler/README.md)
+
 ### Haber sitesi olmazsa olmaz modülleri
 
 - Zamanlanmış yayın + editör onay kuyruğu
