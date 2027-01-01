@@ -4,7 +4,7 @@
  * Kullanım: node scripts/generate-vapid-keys.mjs
  * Çıktıyı .env / Hostinger env'e yapıştırın.
  */
-const webpush = require("web-push");
+import webpush from "web-push";
 
 const keys = webpush.generateVAPIDKeys();
 console.log(`

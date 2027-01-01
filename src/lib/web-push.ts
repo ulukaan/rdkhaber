@@ -30,7 +30,7 @@ function configureVapid() {
 }
 
 export function getVapidPublicKey() {
-  return process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() ?? process.env.VAPID_PUBLIC_KEY?.trim() ?? "";
+  return process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() || process.env.VAPID_PUBLIC_KEY?.trim() || "";
 }
 
 export async function sendPushToAll(payload: {
@@ -60,9 +60,15 @@ export async function sendPushToAll(payload: {
           data,
         );
         sent += 1;
-      } catch {
+      } catch (error) {
         failed += 1;
-        await prisma.pushSubscription.delete({ where: { id: sub.id } }).catch(() => {});
+        // Yalnızca kalıcı olarak geçersiz abonelikleri sil; geçici hatada abone kaybolmasın.
+        const statusCode = error instanceof webpush.WebPushError ? error.statusCode : undefined;
+        if (statusCode === 404 || statusCode === 410) {
+          await prisma.pushSubscription.delete({ where: { id: sub.id } }).catch(() => {});
+        } else {
+          console.error("[web-push] gönderim hatası", statusCode ?? error);
+        }
       }
     }),
   );
