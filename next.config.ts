@@ -20,7 +20,7 @@ const securityHeaders = [
       "font-src 'self' data:",
       "media-src 'self' blob: https:",
       "connect-src 'self' https: wss:",
-      "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.adtrafficquality.google https://widget.eczaneleri.org https://eczaneleri.org https://*.eczaneleri.org https://yandex.com.tr https://*.yandex.com.tr https://yandex.ru https://*.yandex.ru https://yandex.com https://*.yandex.com https://yandex.net https://*.yandex.net https://yastatic.net https://*.yastatic.net",
+      "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.adtrafficquality.google https://www.google.com https://widget.eczaneleri.org https://eczaneleri.org https://*.eczaneleri.org https://yandex.com.tr https://*.yandex.com.tr https://yandex.ru https://*.yandex.ru https://yandex.com https://*.yandex.com https://yandex.net https://*.yandex.net https://yastatic.net https://*.yastatic.net",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
