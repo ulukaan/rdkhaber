@@ -71,6 +71,7 @@ Panel: `/admin` · Site: `/`
 | `npm run start` | Production sunucu |
 | `npm run import:live` | duzceradikal.com WP API import |
 | `npm run seed:bot-words` | Haber botu kelime listesi |
+| `npm run seed:demo-election` | Uydurma demo seçim verisi; birincil seçimin yerine geçer, canlıda çalıştırmayın |
 | `node scripts/generate-favicon.mjs` | Logodan favicon üret |
 
 ## Proje yapısı

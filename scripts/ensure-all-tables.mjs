@@ -4,6 +4,7 @@ import path from "node:path";
 import { hasDatabaseUrl, skipMessage } from "./ensure-db-utils.mjs";
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
+// Demo/örnek veri betiklerini buraya eklemeyin: bu liste npm install ve canlı deploy sırasında çalışır.
 const scripts = [
   "ensure-mailbox-table.mjs",
   "ensure-profile-tables.mjs",
@@ -12,7 +13,6 @@ const scripts = [
   "ensure-election-tables.mjs",
   "ensure-election-engine-tables.mjs",
   "migrate-election-engine.mjs",
-  "seed-demo-election.mjs",
   "ensure-media-columns.mjs",
   "ensure-adslot-adsense.mjs",
   "ensure-companies.mjs",

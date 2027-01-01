@@ -1,6 +1,8 @@
 /**
  * Demo seçim verisi — idempotent (slug: demo-duzce-yerel-secim).
- * Canlıda: node scripts/seed-demo-election.mjs
+ * Yalnızca geliştirme ortamı içindir; aday ve oylar uydurmadır. Kurulum ve deploy çalıştırmaz.
+ * Mevcut birincil seçimin yerine geçer. Bilerek çalıştırmak için:
+ *   npm run seed:demo-election
  */
 import { PrismaClient } from "@prisma/client";
 import { randomUUID } from "node:crypto";
@@ -80,7 +82,17 @@ const COUNCIL_CANDIDATES = [
   { name: "MHP", partyName: "MHP", partyColor: "#c1121f", votes: 22_100, votePct: 7.6, order: 2 },
 ];
 
+const CONFIRM_FLAG = "--confirm-demo";
+
 async function main() {
+  if (!process.argv.includes(CONFIRM_FLAG)) {
+    // Hata kodu dönmez: eski deploy betiği (set -e) bunu bayraksız çağırırsa deploy yarıda kalmasın.
+    console.log(
+      `seed-demo-election: atlandı. Uydurma aday ve oy ekler, mevcut birincil seçimin yerine geçer. Çalıştırmak için ${CONFIRM_FLAG} ekleyin.`,
+    );
+    return;
+  }
+
   if (!hasDatabaseUrl()) {
     skipMessage("seed-demo-election");
     return;
