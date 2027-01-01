@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronRight, ExternalLink, LogOut, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronRight, ExternalLink, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
 import type { Role } from "@prisma/client";
 import type { Session } from "next-auth";
 import { panelBrandLabel, panelPathForRole, roleLabel } from "@/lib/role";
 import { signOutAction } from "@/actions/auth";
 import { getPanelBreadcrumb } from "@/lib/panel-nav";
+import { PanelSearch } from "@/components/admin/PanelSearch";
 import { PanelBrand } from "@/components/admin/PanelBrand";
 import { ActiveUsersMenu } from "@/components/admin/ActiveUsersMenu";
 
@@ -72,17 +73,7 @@ export function PanelTopbar({
             compact
           />
 
-          <nav
-            aria-label="Konum"
-            className="ml-2 hidden min-w-0 items-center gap-1.5 border-l border-border pl-4 text-sm lg:flex"
-          >
-            <span className="truncate text-ink-soft">{crumb.group}</span>
-            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-ink-soft/70" />
-            <span className="flex min-w-0 items-center gap-2 truncate font-semibold text-ink">
-              <crumb.Icon className="h-3.5 w-3.5 shrink-0 text-brand" />
-              {crumb.page}
-            </span>
-          </nav>
+          <PanelSearch role={role} className="hidden max-w-md flex-1 md:block" />
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 md:gap-3">
@@ -92,10 +83,19 @@ export function PanelTopbar({
             href="/"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-ink-soft transition-colors hover:border-brand hover:text-brand sm:flex"
+            className="hidden items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold text-ink-soft transition-colors hover:border-brand hover:text-brand xl:flex"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             Siteyi aç
+          </Link>
+
+          <Link
+            href={`${home}/makaleler/yeni?hizli=1`}
+            aria-label="Yeni haber"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand px-3 text-sm font-semibold text-white transition-colors hover:bg-brand-dark"
+          >
+            <Plus className="h-4 w-4" aria-hidden />
+            <span className="hidden sm:inline">Yeni haber</span>
           </Link>
 
           <div className="flex items-center gap-2 border-l border-border pl-2 md:gap-2.5 md:pl-3">
@@ -132,9 +132,11 @@ export function PanelTopbar({
         </div>
       </div>
 
+      <PanelSearch role={role} className="border-t border-border/80 px-3 py-2 md:hidden" />
+
       <nav
         aria-label="Konum"
-        className="flex min-w-0 items-center gap-1.5 border-t border-border/80 px-3 py-2 text-xs lg:hidden"
+        className="hidden min-w-0 items-center gap-1.5 border-t border-border/80 px-3 py-2 text-xs md:flex lg:hidden"
       >
         <span className="truncate text-ink-soft">{crumb.group}</span>
         <ChevronRight className="h-3 w-3 shrink-0 text-ink-soft/70" />

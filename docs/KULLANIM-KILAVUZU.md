@@ -102,9 +102,14 @@ Künye, gizlilik, KVKK ve kullanım şartları `/sayfa/{slug}` altında yayınla
 
 ### 4.1 Genel Bakış (`/admin`)
 
-- Yayınlanan haber, taslak, görüntülenme sayıları
-- Bekleyen yorum, ihbar, okuyucu haberi özeti
-- Hızlı bağlantılar (onay kuyruğu, istatistik, bot)
+- Son haberin ne zaman yayınlandığı; bugün ve son 30 günde yayınlanan haber sayısı
+- **Sizi bekleyenler:** onay, yorum, okuyucu haberi ve ihbarlar; her birinde en uzun süredir bekleyen kayıt
+- Ana manşetteki haberler ve son eklenen haberler
+- Site durumu: Google ölçümü, haber botu, reklam, medya, bülten (bu sayılar en fazla 5 dakika eski olabilir)
+
+Üst çubuktaki arama kutusu haberlerde, kullanıcılarda ve panel sayfalarında arar. Soldaki menüde her gün
+kullanılan sayfalar hep açıktır; diğerleri **İçerik düzeni**, **Görünüm**, **Yayın ve reklam** ve
+**Sistem ve kullanıcılar** başlıkları altındadır.
 
 ### 4.2 Haberler
 

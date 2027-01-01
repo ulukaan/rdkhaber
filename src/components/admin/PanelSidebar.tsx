@@ -6,12 +6,13 @@ import { usePathname } from "next/navigation";
 import { ChevronDown, ExternalLink, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import type { Role } from "@prisma/client";
 import { cn } from "@/lib/utils";
+import type { PanelPendingCounts } from "@/lib/dashboard-data";
 import { getPanelHome, getPanelNav, isNavActive } from "@/lib/panel-nav";
 import { panelFooterLabel, panelPathForRole } from "@/lib/role";
 
 export function PanelSidebar({
   role,
-  commentBadge = 0,
+  pending,
   collapsed = false,
   onToggleCollapsed,
   onNavigate,
@@ -20,7 +21,7 @@ export function PanelSidebar({
   className,
 }: {
   role: Role;
-  commentBadge?: number;
+  pending?: PanelPendingCounts;
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
   onNavigate?: () => void;
@@ -40,11 +41,7 @@ export function PanelSidebar({
       ? "justify-center px-0 py-2.5"
       : "py-2 text-[13px] leading-snug";
   const iconClass = touchFriendly ? "h-4 w-4" : "h-4 w-4";
-  const sectionLabelClass = touchFriendly
-    ? "text-[15px] font-extrabold uppercase tracking-[0.1em] text-white"
-    : collapsed
-      ? "sr-only"
-      : "text-[15px] font-extrabold uppercase tracking-[0.1em] text-white";
+  const sectionLabelClass = "text-sm font-medium text-white/85";
 
   return (
     <aside
@@ -109,12 +106,12 @@ export function PanelSidebar({
         {groups.map((group) => (
           <NavSection
             key={group.id}
-            id={group.id}
+            pinned={group.pinned}
             label={group.label}
             home={home}
             pathname={pathname}
             items={group.items}
-            commentBadge={commentBadge}
+            pending={pending}
             onNavigate={onNavigate}
             linkClass={linkClass}
             iconClass={iconClass}
@@ -175,24 +172,24 @@ export function PanelSidebar({
 }
 
 function NavSection({
-  id,
+  pinned = false,
   label,
   items,
   pathname,
   home,
-  commentBadge,
+  pending,
   onNavigate,
   linkClass,
   iconClass,
   sectionLabelClass,
   collapsed,
 }: {
-  id: string;
+  pinned?: boolean;
   label: string;
   items: ReturnType<typeof getPanelNav>[number]["items"];
   pathname: string;
   home: string;
-  commentBadge: number;
+  pending?: PanelPendingCounts;
   onNavigate?: () => void;
   linkClass: string;
   iconClass: string;
@@ -200,28 +197,25 @@ function NavSection({
   collapsed: boolean;
 }) {
   const hasActive = items.some((item) => isNavActive(pathname, item.href, home, item.exact));
-  const [open, setOpen] = useState(false);
-  const isOpen = open;
-
-  function toggleOpen() {
-    if (collapsed) return;
-    setOpen((prev) => !prev);
-  }
-
-  const showItems = collapsed || isOpen;
+  // Kullanıcı elle açıp kapatana kadar yalnızca bulunulan sayfanın grubu açık durur.
+  const [userOpen, setUserOpen] = useState<boolean | null>(null);
+  const isOpen = userOpen ?? hasActive;
+  const showItems = collapsed || pinned || isOpen;
 
   return (
-    <div className={cn("mb-3 last:mb-0", collapsed && "mb-2")}>
+    <div className={cn(collapsed ? "mb-2" : pinned ? "mb-4" : "mb-1")}>
       {collapsed ? (
         <div className="mx-auto mb-1.5 h-px w-8 bg-panel-line/80" aria-hidden />
+      ) : pinned ? (
+        <p className="px-2.5 pb-1.5 pt-1 text-[13px] text-panel-text">{label}</p>
       ) : (
-        <div className="mb-2 border-y border-panel-line/70">
+        <div>
           <button
             type="button"
-            onClick={toggleOpen}
+            onClick={() => setUserOpen(!isOpen)}
             aria-expanded={isOpen}
             className={cn(
-              "flex w-full items-center justify-between px-2.5 py-2.5 text-left transition-colors hover:bg-panel-alt/60",
+              "flex min-h-10 w-full items-center justify-between rounded-lg px-2.5 text-left transition-colors hover:bg-panel-alt",
               sectionLabelClass,
               hasActive && "text-white",
             )}
@@ -239,10 +233,16 @@ function NavSection({
       )}
 
       {showItems ? (
-        <ul className={cn("flex flex-col gap-0.5", collapsed && "items-center")}>
+        <ul
+          className={cn(
+            "flex flex-col gap-0.5",
+            collapsed && "items-center",
+            !collapsed && !pinned && "mb-2 ml-2.5 border-l border-panel-line pl-1.5",
+          )}
+        >
           {items.map((item) => {
             const active = isNavActive(pathname, item.href, home, item.exact);
-            const badge = item.href.endsWith("/yorumlar") ? commentBadge : 0;
+            const badge = item.badge ? (pending?.[item.badge] ?? 0) : 0;
             return (
               <li key={item.href} className={cn(collapsed && "w-full")}>
                 <Link

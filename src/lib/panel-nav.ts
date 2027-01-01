@@ -38,6 +38,7 @@ import {
   Scale,
   type LucideIcon,
 } from "lucide-react";
+import type { PanelPendingCounts } from "@/lib/dashboard-data";
 import { panelBrandLabel, panelPathForRole } from "@/lib/role";
 
 export type PanelNavLink = {
@@ -46,13 +47,22 @@ export type PanelNavLink = {
   Icon: LucideIcon;
   /** Alt sayfaları olan bölüm girişleri yalnızca tam eşleşmede aktif sayılır. */
   exact?: boolean;
+  /** Menüde gösterilecek bekleyen iş sayısı. */
+  badge?: keyof PanelPendingCounts;
 };
 
 export type PanelNavGroup = {
   id: string;
   label: string;
-  adminOnly?: boolean;
+  /** Her gün kullanılan bağlantılar; kapanmaz, hep görünür. */
+  pinned?: boolean;
   items: PanelNavLink[];
+};
+
+const ACCOUNT_GROUP: PanelNavGroup = {
+  id: "hesap",
+  label: "Hesabım",
+  items: [{ href: "/hesabim", label: "Sitede profilim", Icon: UserRound }],
 };
 
 export function getPanelHome(role: Role): PanelNavLink {
@@ -85,102 +95,98 @@ export function getPanelNav(role: Role): PanelNavGroup[] {
 
   const base = role === "ADMIN" ? "/admin" : "/editor";
 
-  const groups: PanelNavGroup[] = [
-    {
-      id: "haberler",
-      label: "Haberler",
-      items: [
-        { href: `${base}/makaleler`, label: "Haberler", Icon: Newspaper },
-        ...(role === "ADMIN"
-          ? [{ href: "/admin/haber-botu", label: "Haber Botu", Icon: Bot }]
-          : []),
-        { href: `${base}/arsiv`, label: "Arşiv", Icon: Archive },
-        ...(role === "ADMIN" ? [{ href: "/admin/manset", label: "Ana Manşetler", Icon: Star }] : []),
-        { href: `${base}/son-dakika`, label: "Üst Manşetler", Icon: Zap },
-        { href: `${base}/videolar`, label: "Videolar", Icon: Video },
-      ],
-    },
-    {
-      id: "okuyucu",
-      label: "Okuyucu",
-      items: [
-        { href: `${base}/haber-basvurulari`, label: "Haber Gönderimleri", Icon: Send },
-        { href: `${base}/ihbarlar`, label: "İhbar Hattı", Icon: Megaphone },
-        { href: `${base}/yorumlar`, label: "Yorumlar", Icon: MessageSquare },
-        ...(role === "ADMIN"
-          ? [{ href: "/admin/anketler", label: "Anketler", Icon: BarChart2 }]
-          : []),
-      ],
-    },
-  ];
-
-  if (role === "ADMIN") {
-    groups.push(
+  if (role === "EDITOR") {
+    return [
       {
-        id: "icerik",
-        label: "İçerik",
-        adminOnly: true,
+        id: "gunluk",
+        label: "Her gün",
+        pinned: true,
         items: [
-          { href: "/admin/kategoriler", label: "Kategoriler", Icon: FolderTree },
-          { href: "/admin/yazarlar", label: "Yazarlar", Icon: BookUser },
-          { href: "/admin/etiketler", label: "Etiketler", Icon: Tags },
-          { href: "/admin/sayfalar", label: "Sayfalar", Icon: FileText },
-          { href: "/admin/galeriler", label: "Foto Galeri", Icon: Images },
-          { href: "/admin/firmalar", label: "Firma Rehberi", Icon: Building2 },
-          { href: "/admin/medya", label: "Medya", Icon: ImageIcon },
+          { href: `${base}/makaleler`, label: "Haberler", Icon: Newspaper },
+          { href: `${base}/manset`, label: "Ana manşet", Icon: Star },
+          { href: `${base}/son-dakika`, label: "Üst manşet", Icon: Zap },
+          { href: `${base}/yorumlar`, label: "Yorumlar", Icon: MessageSquare, badge: "comments" },
+          { href: `${base}/haber-basvurulari`, label: "Okuyucu haberleri", Icon: Send, badge: "submissions" },
+          { href: `${base}/ihbarlar`, label: "İhbarlar", Icon: Megaphone, badge: "tips" },
+          { href: `${base}/videolar`, label: "Videolar", Icon: Video },
+          { href: `${base}/arsiv`, label: "Arşiv", Icon: Archive },
         ],
       },
-      {
-        id: "gorunum",
-        label: "Görünüm",
-        adminOnly: true,
-        items: [
-          { href: "/admin/gorunum", label: "Genel", Icon: PanelsTopLeft, exact: true },
-          { href: "/admin/gorunum/menu", label: "Menü", Icon: ListTree },
-          { href: "/admin/gorunum/ogeler", label: "Öğeler", Icon: LayoutGrid },
-          { href: "/admin/gorunum/tema", label: "Tema Ayarları", Icon: Palette },
-          { href: "/admin/gorunum/google", label: "Google Site Kit", Icon: ChartNoAxesCombined },
-          { href: "/admin/gorunum/ozel-kod", label: "Özel Kod Alanları", Icon: Code2 },
-        ],
-      },
-      {
-        id: "yayin",
-        label: "Yayın",
-        adminOnly: true,
-        items: [
-          { href: "/admin/yayin-akisi", label: "Yayın Akışı", Icon: Tv },
-          { href: "/admin/secim", label: "Seçim Merkezi", Icon: Vote },
-          { href: "/admin/bulten", label: "Bülten", Icon: Mail },
-          { href: "/admin/eposta", label: "E-posta", Icon: Inbox },
-          { href: "/admin/reklamlar", label: "Reklam Grupları", Icon: BadgeDollarSign },
-        ],
-      },
-      {
-        id: "sistem",
-        label: "Sistem",
-        adminOnly: true,
-        items: [
-          { href: `${base}/onay-kuyrugu`, label: "Onay kuyruğu", Icon: ClipboardCheck },
-          { href: "/admin/istatistikler", label: "İstatistikler", Icon: ChartNoAxesCombined },
-          { href: "/admin/sikayetlar", label: "İçerik şikayetleri", Icon: Scale },
-          { href: "/admin/bik", label: "BİK / Resmî ilan", Icon: FileText },
-          { href: "/admin/audit-log", label: "Denetim kaydı", Icon: ScrollText },
-          { href: "/admin/guvenlik", label: "Güvenlik (2FA)", Icon: Shield },
-          { href: "/admin/kullanicilar", label: "Kullanıcılar", Icon: Users },
-          { href: "/admin/ayarlar", label: "Ayarlar", Icon: Settings },
-          { href: "/admin/kunye", label: "Künye", Icon: BookUser },
-        ],
-      },
-    );
+      ACCOUNT_GROUP,
+    ];
   }
 
-  groups.push({
-    id: "hesap",
-    label: "Hesabım",
-    items: [{ href: "/hesabim", label: "Sitede profilim", Icon: UserRound }],
-  });
-
-  return groups;
+  return [
+    {
+      id: "gunluk",
+      label: "Her gün",
+      pinned: true,
+      items: [
+        { href: "/admin/makaleler", label: "Haberler", Icon: Newspaper },
+        { href: "/admin/onay-kuyrugu", label: "Onay kuyruğu", Icon: ClipboardCheck, badge: "review" },
+        { href: "/admin/manset", label: "Ana manşet", Icon: Star },
+        { href: "/admin/son-dakika", label: "Üst manşet", Icon: Zap },
+        { href: "/admin/yorumlar", label: "Yorumlar", Icon: MessageSquare, badge: "comments" },
+        { href: "/admin/haber-basvurulari", label: "Okuyucu haberleri", Icon: Send, badge: "submissions" },
+        { href: "/admin/ihbarlar", label: "İhbarlar", Icon: Megaphone, badge: "tips" },
+        { href: "/admin/medya", label: "Medya", Icon: ImageIcon },
+        { href: "/admin/istatistikler", label: "İstatistikler", Icon: ChartNoAxesCombined },
+      ],
+    },
+    {
+      id: "icerik",
+      label: "İçerik düzeni",
+      items: [
+        { href: "/admin/haber-botu", label: "Haber Botu", Icon: Bot },
+        { href: "/admin/kategoriler", label: "Kategoriler", Icon: FolderTree },
+        { href: "/admin/yazarlar", label: "Yazarlar", Icon: BookUser },
+        { href: "/admin/etiketler", label: "Etiketler", Icon: Tags },
+        { href: "/admin/sayfalar", label: "Sayfalar", Icon: FileText },
+        { href: "/admin/galeriler", label: "Foto Galeri", Icon: Images },
+        { href: "/admin/videolar", label: "Videolar", Icon: Video },
+        { href: "/admin/anketler", label: "Anketler", Icon: BarChart2 },
+        { href: "/admin/firmalar", label: "Firma Rehberi", Icon: Building2 },
+        { href: "/admin/arsiv", label: "Arşiv", Icon: Archive },
+      ],
+    },
+    {
+      id: "gorunum",
+      label: "Görünüm",
+      items: [
+        { href: "/admin/gorunum", label: "Genel", Icon: PanelsTopLeft, exact: true },
+        { href: "/admin/gorunum/menu", label: "Menü", Icon: ListTree },
+        { href: "/admin/gorunum/ogeler", label: "Öğeler", Icon: LayoutGrid },
+        { href: "/admin/gorunum/tema", label: "Tema Ayarları", Icon: Palette },
+        { href: "/admin/gorunum/google", label: "Google Site Kit", Icon: ChartNoAxesCombined },
+        { href: "/admin/gorunum/ozel-kod", label: "Özel Kod Alanları", Icon: Code2 },
+      ],
+    },
+    {
+      id: "yayin",
+      label: "Yayın ve reklam",
+      items: [
+        { href: "/admin/yayin-akisi", label: "Yayın Akışı", Icon: Tv },
+        { href: "/admin/secim", label: "Seçim Merkezi", Icon: Vote },
+        { href: "/admin/bulten", label: "Bülten", Icon: Mail },
+        { href: "/admin/eposta", label: "E-posta", Icon: Inbox },
+        { href: "/admin/reklamlar", label: "Reklam Grupları", Icon: BadgeDollarSign },
+        { href: "/admin/bik", label: "BİK / Resmî ilan", Icon: FileText },
+      ],
+    },
+    {
+      id: "sistem",
+      label: "Sistem ve kullanıcılar",
+      items: [
+        { href: "/admin/kullanicilar", label: "Kullanıcılar", Icon: Users },
+        { href: "/admin/sikayetlar", label: "İçerik şikayetleri", Icon: Scale },
+        { href: "/admin/audit-log", label: "Denetim kaydı", Icon: ScrollText },
+        { href: "/admin/guvenlik", label: "Güvenlik (2FA)", Icon: Shield },
+        { href: "/admin/ayarlar", label: "Ayarlar", Icon: Settings },
+        { href: "/admin/kunye", label: "Künye", Icon: BookUser },
+      ],
+    },
+    ACCOUNT_GROUP,
+  ];
 }
 
 export function isNavActive(pathname: string, href: string, home: string, exact = false) {

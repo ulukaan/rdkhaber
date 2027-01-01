@@ -6,6 +6,7 @@ import { darkenColor } from "@/lib/utils";
 import { getSiteUrl } from "@/lib/site-url";
 import { CookieConsent } from "@/components/consent/CookieConsent";
 import { ConsentModeDefaultScript } from "@/components/consent/ConsentModeDefaultScript";
+import { PublicSiteOnly } from "@/components/consent/PublicSiteOnly";
 import { ConsentModeSync } from "@/components/consent/ConsentModeSync";
 import { GoogleAdSense } from "@/components/ads/GoogleAdSense";
 import { hasActiveAdsenseSlotAds } from "@/lib/ads";
@@ -142,12 +143,16 @@ export default async function RootLayout({
         <link rel="alternate" type="application/rss+xml" title={`${settings.siteName} RSS`} href="/feed.xml" />
         {googleTagsEnabled ? <ConsentModeDefaultScript /> : null}
         {adsenseEnabled ? (
-          <GoogleAdSense client={adsenseClient} enabled={adsenseEnabled} />
+          <PublicSiteOnly>
+            <GoogleAdSense client={adsenseClient} enabled={adsenseEnabled} />
+          </PublicSiteOnly>
         ) : null}
       </head>
       <body className="min-h-full flex flex-col">
-        {gtmId ? <GoogleTagManager gtmId={gtmId} /> : null}
-        {!gtmId && gaId ? <GoogleAnalytics gaId={gaId} /> : null}
+        <PublicSiteOnly>
+          {gtmId ? <GoogleTagManager gtmId={gtmId} /> : null}
+          {!gtmId && gaId ? <GoogleAnalytics gaId={gaId} /> : null}
+        </PublicSiteOnly>
         <ThemeProvider>
           {children}
           <PresenceHeartbeat />

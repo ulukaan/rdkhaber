@@ -31,6 +31,8 @@ export function ActiveUsersMenu() {
     let cancelled = false;
 
     async function load() {
+      // Arka plandaki sekme sunucuya istek atmasın.
+      if (document.visibilityState === "hidden") return;
       try {
         const response = await fetch("/api/admin/presence", {
           credentials: "same-origin",
@@ -51,9 +53,12 @@ export function ActiveUsersMenu() {
     const timer = window.setInterval(() => {
       void load();
     }, PRESENCE_POLL_MS);
+    const onVisible = () => void load();
+    document.addEventListener("visibilitychange", onVisible);
 
     return () => {
       cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
       window.clearInterval(timer);
     };
   }, []);

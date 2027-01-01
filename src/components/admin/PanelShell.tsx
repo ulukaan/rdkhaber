@@ -1,6 +1,6 @@
 import type { Role } from "@prisma/client";
 import type { Session } from "next-auth";
-import { prisma } from "@/lib/prisma";
+import { getPanelPendingCounts } from "@/lib/dashboard-data";
 import { getSettings } from "@/lib/settings";
 import { PanelChrome } from "@/components/admin/PanelChrome";
 
@@ -13,10 +13,8 @@ export async function PanelShell({
   user: NonNullable<Session["user"]>;
   children: React.ReactNode;
 }) {
-  const [commentBadge, settings] = await Promise.all([
-    role === "USER"
-      ? Promise.resolve(0)
-      : prisma.comment.count({ where: { approved: false } }),
+  const [pending, settings] = await Promise.all([
+    role === "USER" ? Promise.resolve(undefined) : getPanelPendingCounts(),
     getSettings(),
   ]);
 
@@ -26,7 +24,7 @@ export async function PanelShell({
       user={user}
       siteName={settings.siteName}
       logoUrl={settings.logoUrl || undefined}
-      commentBadge={commentBadge}
+      pending={pending}
     >
       {children}
     </PanelChrome>

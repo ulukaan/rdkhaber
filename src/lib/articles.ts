@@ -1,5 +1,7 @@
 import { unstable_cache } from "next/cache";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { searchQueryVariants } from "@/lib/turkish-fold";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import { activeBreakingWhere } from "@/lib/breaking-news";
 import { fetchBreakingTickerItems } from "@/lib/breaking-ticker";
@@ -381,18 +383,28 @@ export function countSearchArticles(query: string) {
   });
 }
 
-export function getAllArticlesForPanel(filter?: "archived" | "featured" | "breaking" | "video") {
+export function getAllArticlesForPanel(
+  filter?: "archived" | "featured" | "breaking" | "video",
+  query?: string,
+) {
+  const filterWhere: Prisma.ArticleWhereInput | undefined =
+    filter === "archived"
+      ? { status: "ARCHIVED" }
+      : filter === "featured"
+        ? { isFeatured: true }
+        : filter === "breaking"
+          ? { isBreaking: true }
+          : filter === "video"
+            ? { videoUrl: { not: null } }
+            : undefined;
+
   return prisma.article.findMany({
-    where:
-      filter === "archived"
-        ? { status: "ARCHIVED" }
-        : filter === "featured"
-          ? { isFeatured: true }
-          : filter === "breaking"
-            ? { isBreaking: true }
-            : filter === "video"
-              ? { videoUrl: { not: null } }
-              : undefined,
+    where: {
+      ...filterWhere,
+      ...(query
+        ? { OR: searchQueryVariants(query).map((q) => ({ title: { contains: q } })) }
+        : {}),
+    },
     orderBy: { createdAt: "desc" },
     select: {
       id: true,

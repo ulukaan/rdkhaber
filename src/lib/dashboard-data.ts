@@ -1,176 +1,191 @@
+import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import type { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSettings } from "@/lib/settings";
+import { CACHE_TAGS } from "@/lib/cache-tags";
+import { startOfTurkeyDay } from "@/lib/dashboard-summary";
 
-function daysAgo(days: number) {
-  return new Date(Date.now() - days * 24 * 60 * 60_000);
+export type PanelPendingCounts = {
+  review: number;
+  comments: number;
+  submissions: number;
+  tips: number;
+};
+
+/** Menü rozetleri ve ana ekran aynı istekte bu sayıları paylaşır; sorgular bir kez çalışır. */
+export const getPanelPendingCounts = cache(async (): Promise<PanelPendingCounts> => {
+  const [review, comments, submissions, tips] = await Promise.all([
+    prisma.article.count({ where: { status: "REVIEW" } }),
+    prisma.comment.count({ where: { approved: false } }),
+    prisma.newsSubmission.count({ where: { status: "PENDING" } }),
+    prisma.tip.count({ where: { status: "PENDING" } }),
+  ]);
+  return { review, comments, submissions, tips };
+});
+
+/** Seyrek değişen sayılar: her açılışta sorulmaz, en fazla 5 dakika eski olabilir. */
+const getSiteCounts = unstable_cache(
+  async () => {
+    const [subscribers, media, activeAds, botSources] = await Promise.all([
+      prisma.newsletterSubscriber.count({ where: { status: "ACTIVE" } }),
+      prisma.media.aggregate({ _count: true, _sum: { size: true } }),
+      prisma.adSlot.count({ where: { active: true } }),
+      prisma.haberBotSource.count({ where: { enabled: true } }),
+    ]);
+    return {
+      subscribers,
+      mediaCount: media._count,
+      mediaSizeMb: (media._sum.size ?? 0) / (1024 * 1024),
+      activeAds,
+      botSources,
+    };
+  },
+  ["panel-site-counts"],
+  { revalidate: 300, tags: [CACHE_TAGS.ads] },
+);
+
+export type PendingItem = {
+  kind: keyof PanelPendingCounts;
+  count: number;
+  /** En uzun süredir bekleyen kaydın kısa metni ve tarihi. */
+  oldestText: string;
+  oldestAt: Date | null;
+};
+
+function shorten(text: string, max = 90) {
+  const clean = text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
 }
 
-export type DashboardGoogleStatus = {
-  analyticsId: string;
-  gtmId: string;
-  siteVerification: string;
-  adsenseClient: string;
-  adsenseAuto: boolean;
-  analyticsActive: boolean;
-  gtmActive: boolean;
-  searchConsoleActive: boolean;
-  adsenseActive: boolean;
-};
+/** Ayrıntı yalnızca bekleyen kayıt varsa sorgulanır. */
+async function loadPendingItems(role: Role): Promise<PendingItem[]> {
+  const counts = await getPanelPendingCounts();
 
-export type DashboardData = {
-  published: number;
-  draft: number;
-  review: number;
-  pendingTips: number;
-  pendingSubmissions: number;
-  pendingComments: number;
-  pendingTotal: number;
-  totalViews: number;
-  publishedToday: number;
-  published7d: number;
-  published30d: number;
-  breakingCount: number;
-  commentCount: number;
-  userCount: number | null;
-  categoryCount: number | null;
-  subscriberCount: number | null;
-  mediaCount: number | null;
-  mediaSizeMb: number | null;
-  galleryCount: number | null;
-  activeAdCount: number | null;
-  haberBotSourceCount: number | null;
-  topArticles: { title: string; slug: string; viewCount: number; publishedAt: Date | null }[];
-  recent: {
-    id: string;
-    title: string;
-    status: string;
-    createdAt: Date;
-    author: { name: string };
-  }[];
-  google: DashboardGoogleStatus | null;
-};
-
-export async function loadDashboardData(role: Role): Promise<DashboardData> {
-  const isAdmin = role === "ADMIN";
-  const sinceToday = new Date();
-  sinceToday.setHours(0, 0, 0, 0);
-
-  const [
-    published,
-    draft,
-    review,
-    pendingTips,
-    pendingSubmissions,
-    pendingComments,
-    totalViewsAgg,
-    publishedToday,
-    published7d,
-    published30d,
-    breakingCount,
-    commentCount,
-    topArticles,
-    recent,
-    userCount,
-    categoryCount,
-    subscriberCount,
-    mediaAgg,
-    galleryCount,
-    activeAdCount,
-    haberBotSourceCount,
-    settings,
-  ] = await Promise.all([
-    prisma.article.count({ where: { status: "PUBLISHED" } }),
-    prisma.article.count({ where: { status: "DRAFT" } }),
-    prisma.article.count({ where: { status: "REVIEW" } }),
-    prisma.tip.count({ where: { status: "PENDING" } }),
-    prisma.newsSubmission.count({ where: { status: "PENDING" } }),
-    prisma.comment.count({ where: { approved: false } }),
-    prisma.article.aggregate({ _sum: { viewCount: true } }),
-    prisma.article.count({
-      where: { status: "PUBLISHED", publishedAt: { gte: sinceToday } },
-    }),
-    prisma.article.count({
-      where: { status: "PUBLISHED", publishedAt: { gte: daysAgo(7) } },
-    }),
-    prisma.article.count({
-      where: { status: "PUBLISHED", publishedAt: { gte: daysAgo(30) } },
-    }),
-    prisma.article.count({ where: { isBreaking: true, status: "PUBLISHED" } }),
-    prisma.comment.count({ where: { approved: true } }),
-    prisma.article.findMany({
-      where: { status: "PUBLISHED" },
-      orderBy: { viewCount: "desc" },
-      take: 5,
-      select: { title: true, slug: true, viewCount: true, publishedAt: true },
-    }),
-    prisma.article.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 8,
-      select: {
-        id: true,
-        title: true,
-        status: true,
-        createdAt: true,
-        author: { select: { name: true } },
-      },
-    }),
-    isAdmin ? prisma.user.count() : Promise.resolve(null),
-    isAdmin ? prisma.category.count() : Promise.resolve(null),
-    isAdmin
-      ? prisma.newsletterSubscriber.count({ where: { status: "ACTIVE" } })
-      : Promise.resolve(null),
-    isAdmin
-      ? prisma.media.aggregate({ _count: true, _sum: { size: true } })
-      : Promise.resolve(null),
-    isAdmin ? prisma.gallery.count() : Promise.resolve(null),
-    isAdmin ? prisma.adSlot.count({ where: { active: true } }) : Promise.resolve(null),
-    isAdmin ? prisma.haberBotSource.count({ where: { enabled: true } }) : Promise.resolve(null),
-    isAdmin ? getSettings() : Promise.resolve(null),
+  const [review, comment, submission, tip] = await Promise.all([
+    // Onay yetkisi yalnızca yöneticide.
+    role === "ADMIN" && counts.review > 0
+      ? prisma.article.findFirst({
+          where: { status: "REVIEW" },
+          orderBy: { updatedAt: "asc" },
+          select: { title: true, updatedAt: true },
+        })
+      : null,
+    counts.comments > 0
+      ? prisma.comment.findFirst({
+          where: { approved: false },
+          orderBy: { createdAt: "asc" },
+          select: { content: true, createdAt: true },
+        })
+      : null,
+    counts.submissions > 0
+      ? prisma.newsSubmission.findFirst({
+          where: { status: "PENDING" },
+          orderBy: { createdAt: "asc" },
+          select: { title: true, createdAt: true },
+        })
+      : null,
+    counts.tips > 0
+      ? prisma.tip.findFirst({
+          where: { status: "PENDING" },
+          orderBy: { createdAt: "asc" },
+          select: { message: true, createdAt: true },
+        })
+      : null,
   ]);
 
-  const analyticsId = settings?.googleAnalyticsId.trim() ?? "";
-  const gtmId = settings?.googleTagManagerId.trim() ?? "";
-  const siteVerification = settings?.googleSiteVerification.trim() ?? "";
-  const adsenseClient = settings?.googleAdsenseClient.trim() ?? "";
-  const adsenseAuto = settings?.googleAdsenseAutoAds === "1";
+  const items: PendingItem[] = [
+    {
+      kind: "review",
+      count: role === "ADMIN" ? counts.review : 0,
+      oldestText: shorten(review?.title ?? ""),
+      oldestAt: review?.updatedAt ?? null,
+    },
+    {
+      kind: "comments",
+      count: counts.comments,
+      oldestText: shorten(comment?.content ?? ""),
+      oldestAt: comment?.createdAt ?? null,
+    },
+    {
+      kind: "submissions",
+      count: counts.submissions,
+      oldestText: shorten(submission?.title ?? ""),
+      oldestAt: submission?.createdAt ?? null,
+    },
+    {
+      kind: "tips",
+      count: counts.tips,
+      oldestText: shorten(tip?.message ?? ""),
+      oldestAt: tip?.createdAt ?? null,
+    },
+  ];
+  return items.filter((item) => item.count > 0);
+}
+
+async function loadSiteStatus() {
+  const [counts, settings] = await Promise.all([getSiteCounts(), getSettings()]);
+  return {
+    ...counts,
+    analyticsId: settings.googleAnalyticsId.trim(),
+    gtmId: settings.googleTagManagerId.trim(),
+  };
+}
+
+export async function loadDashboardData(role: Role) {
+  const now = new Date();
+
+  const [pending, byStatus, publishedToday, published30d, latest, headlines, recent, site] =
+    await Promise.all([
+      loadPendingItems(role),
+      prisma.article.groupBy({ by: ["status"], _count: true, _sum: { viewCount: true } }),
+      prisma.article.count({
+        where: { status: "PUBLISHED", publishedAt: { gte: startOfTurkeyDay(now) } },
+      }),
+      prisma.article.count({
+        where: {
+          status: "PUBLISHED",
+          publishedAt: { gte: new Date(now.getTime() - 30 * 24 * 60 * 60_000) },
+        },
+      }),
+      prisma.article.findFirst({
+        where: { status: "PUBLISHED", publishedAt: { not: null } },
+        orderBy: { publishedAt: "desc" },
+        select: { publishedAt: true },
+      }),
+      // Ana sayfadaki sıra ile aynı: en yeni yayın önce.
+      prisma.article.findMany({
+        where: { status: "PUBLISHED", isFeatured: true },
+        orderBy: { publishedAt: "desc" },
+        take: 5,
+        select: { id: true, title: true, publishedAt: true },
+      }),
+      prisma.article.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 6,
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          viewCount: true,
+          createdAt: true,
+          publishedAt: true,
+          scheduledAt: true,
+        },
+      }),
+      role === "ADMIN" ? loadSiteStatus() : null,
+    ]);
 
   return {
-    published,
-    draft,
-    review,
-    pendingTips,
-    pendingSubmissions,
-    pendingComments,
-    pendingTotal: pendingTips + pendingSubmissions + pendingComments + review,
-    totalViews: totalViewsAgg._sum.viewCount ?? 0,
+    now,
+    pending,
+    published: byStatus.find((row) => row.status === "PUBLISHED")?._count ?? 0,
+    totalViews: byStatus.reduce((sum, row) => sum + (row._sum.viewCount ?? 0), 0),
     publishedToday,
-    published7d,
     published30d,
-    breakingCount,
-    commentCount,
-    userCount,
-    categoryCount,
-    subscriberCount,
-    mediaCount: mediaAgg?._count ?? null,
-    mediaSizeMb: mediaAgg?._sum.size ? mediaAgg._sum.size / (1024 * 1024) : null,
-    galleryCount,
-    activeAdCount,
-    haberBotSourceCount,
-    topArticles,
+    lastPublishedAt: latest?.publishedAt ?? null,
+    headlines,
     recent,
-    google: isAdmin
-      ? {
-          analyticsId,
-          gtmId,
-          siteVerification,
-          adsenseClient,
-          adsenseAuto,
-          analyticsActive: Boolean(analyticsId),
-          gtmActive: Boolean(gtmId),
-          searchConsoleActive: Boolean(siteVerification),
-          adsenseActive: Boolean(adsenseClient),
-        }
-      : null,
+    site,
   };
 }
